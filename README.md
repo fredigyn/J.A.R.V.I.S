@@ -1,4 +1,4 @@
-﻿<p align="center">
+<p align="center">
   <img src="docs/logo.png" alt="Logo do Jarvis Híbrido" width="180">
 </p>
 
