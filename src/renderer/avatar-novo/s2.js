@@ -19,6 +19,7 @@
  function layerId(row){
   const thumb=row?.querySelector(".layer-thumb")?.getAttribute("src")||"";
   if(/core-normal\.png/i.test(thumb))return "core";
+  const arq=thumb.match(/(?:^|\/)([1-8])\.png(?:$|\?)/i);if(arq)return "layer-"+arq[1];
   const name=row?.querySelector(".layer-name")?.textContent||"";
   if(/N[ÃšU]CLEO|CORE/i.test(name))return "core";
   const m=name.match(/CAMADA\s*0?(\d+)/i);
@@ -31,6 +32,7 @@
    el.classList.toggle("custom-led",on);
    el.style.setProperty("--led-color",color);
   }));
+  [3,4,6].forEach(n=>document.body.style.setProperty('--led-l'+n,cfg.colors['layer-'+n]||'#ff3028'));
   document.querySelectorAll("#layerPanel .layer-row").forEach(row=>{
    const id=layerId(row);if(!id)return;
    const on=!!cfg.enabled[id],color=cfg.colors[id]||"#55dfff";
@@ -52,6 +54,10 @@
   settings[mode()].colors[id]=picker.value;save();apply();
  },true);
  const observer=new MutationObserver(()=>apply());
+ // camada 1 vermelha no trabalhando: liga uma unica vez, depois o painel manda
+ try{if(!localStorage.getItem('jarvis-l1-vermelho')){const w=settings.working;w.enabled['layer-1']=true;w.colors['layer-1']='#ff0000';save();localStorage.setItem('jarvis-l1-vermelho','1')}}catch(e){}
+ // mudancas feitas no Painel de Controle valem na hora no reator
+ addEventListener('storage',e=>{if(e.key!==key||!e.newValue)return;try{const n=JSON.parse(e.newValue);modes.forEach(m=>{if(n[m])settings[m]=n[m]});apply();document.body.classList.toggle('led-sync')}catch(err){}});
  observer.observe(document.body,{attributes:true,attributeFilter:["data-state"]});
  apply();
 })();

@@ -20,8 +20,8 @@ Não mova a pasta depois de criar o atalho. Se mover, execute o `.bat` novamente
 |---|---|
 | Ativar/encerrar conversa | Duplo clique no orbe (ou no rosto 3D) |
 | Abrir menu | Botão direito no orbe |
-| Painéis HUD (sensores/Nano Banana/cérebro) | Botão direito no fundo do rosto/orbe |
-| Mostrar/ocultar Jarvis | `Ctrl+Shift+J` ou ícone da bandeja |
+| Painel de Controle (LEDs, cores, camadas e tamanho) | Clique no ícone do Jarvis perto do relógio do Windows; também pelo menu de contexto da bandeja |
+| Mostrar/ocultar Jarvis | `Ctrl+Shift+J` ou menu de contexto da bandeja |
 | Cancelar tarefa | Botão de cancelar ou `Esc` |
 | Ver a tela | Botão redondo, `Tab`, `Ctrl+Alt+S` ou pedido por voz |
 
@@ -41,7 +41,7 @@ O Jarvis guarda **7 cérebros** configurados em `src/main/cerebros.js`. As **6 c
 
 **Economia de memória sem atrasar os pedidos:** apenas a conta web selecionada fica **sempre pré-carregada e ativa em segundo plano** (invisível, para a página já estar pronta quando você faz um pedido), enquanto as outras contas permanecem fechadas sem gastar RAM. Ao trocar de conta (botão direito → **🧠 Cérebro**), a anterior é desmontada da memória e a nova já começa a carregar, mantendo todos os logins salvos em disco. Se quiser zerar também a conta atual, clique em **🧹 Liberar RAM do cérebro atual**. O cérebro OpenCode local não usa `<webview>` nem memória de navegador.
 
-O painel do HUD (rosto/orbe) mostra o cérebro ativo com a cor e o logo da marca (Claude, ChatGPT ou a baleia do DeepSeek). Com cérebro web, clicar no painel abre o navegador; com o OpenCode, clicar no painel reabre o painel de resultado da última tarefa fixo na tela, sem temporizador (se ainda não houve tarefa, mostra um aviso curto).
+Os painéis HUD estão ativos (submenu Painéis no menu do orbe). Para alterar o visual do reator, clique no ícone do Jarvis perto do relógio e abra o **Painel de Controle**. Selecione uma camada para ajustar visibilidade, rotação, LED e cor; ative **SCROLL** e use a roda do mouse para alterar a escala. Clique em **SALVAR** e reinicie o Jarvis para aplicar os ajustes no avatar.
 
 O Jarvis remove padrões comuns de chaves, senhas e tokens antes de enviar um pedido, tanto para a página web quanto para o OpenCode.
 
@@ -55,7 +55,7 @@ Na leitura direta da resposta do cérebro web, o Jarvis também remove linhas cu
 - **Pasta de trabalho:** em **Configurações → OpenCode**, o campo **Pasta de trabalho das tarefas** (com o botão **Escolher…**) define onde o OpenCode trabalha; vazio usa a pasta do usuário. Trocar a pasta ou o servidor faz o Jarvis criar uma sessão nova.
 - **Permissões:** se o OpenCode pedir permissão para uma ação que não libera sozinho, aparece uma caixa com **Negar** (padrão) e **Permitir uma vez**.
 - **Cancelar:** o botão de cancelar ou `Esc` interrompe o turno no OpenCode de verdade.
-- **Painel de resultado:** quando a tarefa do OpenCode termina, o rosto dá lugar a um painel escuro do mesmo tamanho do painel do navegador, com a resposta formatada (títulos, listas, negrito, código com botão **COPIAR**, tabelas e links clicáveis) e a lista de arquivos alterados. Na primeira exibição (automática) ele tem contagem de 12 segundos na barra de baixo e fecha sozinho, ou com um clique/`Esc`, devolvendo o rosto. Clicar no painel do cérebro no HUD com o OpenCode ativo reabre esse painel com o último resultado **fixo na tela, sem temporizador** — só fecha com clique ou `Esc`. O **COPIAR** do topo copia a resposta inteira.
+- **Painel de resultado:** quando a tarefa do OpenCode termina, o resultado continua sendo exibido pela janela de resultado do app; o antigo cartão Cérebro do HUD não existe mais e não é usado para reabrir resultados.
 - **Requisito:** ter o OpenCode Desktop instalado (com o modelo, ex.: DeepSeek, configurado). Se o servidor não estiver no ar, o Jarvis tenta iniciá-lo pelo CLI do OpenCode. O endereço e a senha do servidor ficam em **Configurações → OpenCode** e podem ser conferidos no botão **Testar OpenCode**.
 
 ## Desktop Commander
@@ -107,7 +107,7 @@ O botão de cancelar interrompe a espera do Jarvis pela resposta do cérebro (p�
 - `src/main/seguranca.js` — filtro que remove senhas, tokens e chaves de todo pedido antes de ir ao cérebro (web ou OpenCode)
 - `src/main/desktop-commander.js` — inicia, para e mostra o console de diagnóstico do Desktop Commander
 - `src/main/captura-tela.js` — foto da tela (botão *Ver tela* e pedido por voz): salva em *Imagens\Screenshots* e envia ao cérebro escolhido
-- `src/main/gravacoes.js` - gravador de tela: aperta Win+Shift+R (ícone do cartão do HUD) e abre a pasta dos vídeos (resto do cartão)
+- `src/main/gravacoes.js` — gravador de tela: mantém o atalho Win+Shift+R e a abertura da pasta de vídeos; o antigo cartão HUD não é mais exibido
 - `src/main/atalho-gravacao.ps1` - script que envia as teclas Win+Shift+R
 - `src/main/vigia-janela.js` — vigia que detecta o orbe coberto por outra janela (usa `janela-frente.ps1`)
 - `src/main/cerebros.js` — lista única dos 6 cérebros web, o local `opencode` e o `gemini` (imagens) e suas partições persistentes
@@ -124,17 +124,18 @@ O botão de cancelar interrompe a espera do Jarvis pela resposta do cérebro (p�
 
 ### Interface (`src/renderer/`) — tudo offline/local
 - `orb.html` / `orb.js` / `orb.css` — janela principal, WebAudio/microfone e Worklet (`pcm-worklet.js`)
-- `navegador.js` / `navegador.css` (dentro de `orb.html`) — automação e gestão Zero-RAM dos 6 cérebros web (o OpenCode local roda sem `<webview>`); o painel do cérebro no HUD (avatar) mostra o cérebro ativo e, ao ser clicado, abre o painel do navegador (ou só avisa, no OpenCode)
+- `navegador.js` / `navegador.css` (dentro de `orb.html`) — automação e gestão Zero-RAM dos 6 cérebros web; o painel HUD do cérebro foi retirado, mas a navegação interna continua acessível pelo menu do orbe
 - `painel.js` / `painel.css` - painel de resultado do cérebro OpenCode local (markdown simples, arquivos alterados, cópia, links; 12 s na exibição automática e fixo quando reaberto pelo HUD)
 - `avatar-rosto.html` — página que conecta os módulos visuais:
-  - `avatar-rosto.css` — estilos atuais do Orb, do reator e dos painéis HUD; cada painel mantém opacidade e animação próprias
+  - `avatar-rosto.css` — estilos do Orb e do reator e dos painéis HUD
   - `sons.js` e `avatar-orbe.js` — sons, animação e estados do Orb
-  - `avatar-paineis.js` — lógica dos painéis HUD independentes e atualização dos dados (Bitcoin/dólar, Sistema, Temperatura, Resultado e Cérebro)
+  - `avatar-paineis.js` - painéis HUD ativos
+  - `painel-cerebros.js` / `.css` - painel vertical dos 8 cérebros; submenu Painéis no menu do orbe mostra ou esconde
   - `avatar-sintetizador.js` — som do modo trabalhando, sintetizador holográfico e controle de visibilidade
   - `avatar-reator.js` — ponte entre o Orb e o reator em camadas: carrega `avatar-novo/index.html` no `#reator-cena`, repassa estado, voz e tamanho, trata o clique para desmontar/remontar e sincroniza o brilho da transição com os sons
   - `avatar-novo/` — reator J.A.R.V.I.S. em camadas (`index.html`, `ponte.js`, `transicao.js`, `ajustes.js`, `s1.js`–`s8.js` e `layers/1.png`–`8.png`); derivado do projeto ITACHI (MIT), crédito em `rosto-holo/LICENSE-ITACHI.txt`
-  - **Arquitetura atual dos painéis:** cada cartão (Bitcoin/dólar, Sistema, Temperatura e Resultado) é um elemento `.pn` independente na sua coluna. Cada um mantém posição, arraste e animação próprios; não agrupar cartões em contêineres compartilhados. A animação padrão de entrada/saída é comum. Após a animação, Sistema (`.pn.sysbar`), Temperatura (`.pn.temp`) e Resultado (`.pn.resultado`) devem manter opacidade integral (`opacity:1`) no elemento externo e nos wrappers/imagens principais, para corresponder ao Bitcoin. As rotinas de dados continuam atualizando os elementos internos pelos IDs próprios. O painel do Cérebro permanece separado.
-  - **Separação de CSS ainda pendente:** não existe `avatar-paineis.css`; os estilos dos painéis continuam em `avatar-rosto.css`. Qualquer futura reorganização deve preservar os quatro cartões independentes, as posições salvas e a opacidade integral dos três painéis novos.
+  - **Painéis HUD:** ativos; ligar e desligar pelo submenu Painéis no menu do orbe.
+  - **Persistência do Painel de Controle:** `ajustes.js` inicializa padrões apenas quando não existem; `s1.js` carrega e salva `jarvis-layer-panel-settings-v1` em `localStorage`. A janela de edição (`?editor=1`) e o reator incorporado usam a mesma origem `app://jarvis`; o modo incorporado oculta `#layerPanel`, `#scrollMode` e `nav.controls`. Salvar não altera a execução atual: reiniciar o Jarvis faz o reator carregar os ajustes.
   - `vendor/three.min.js`, `vendor/GLTFLoader.js`, `vendor/OrbitControls.js` — Three.js r147 local (sem CDN), usado pelo rosto holográfico legado
   - `assets/rosto-holo/` — `robo_face.glb` (modelo 3D do rosto holográfico legado; não é carregado pelo reator atual)
   - `assets/rosto/` — `rosto.glb` e `pele.jpg` do rosto antigo (não são mais carregados)
@@ -177,10 +178,27 @@ Para manter `C:\J.A.R.V.I.S` limpo e evitar arquivos soltos, cópias antigas ou 
 - **Fechar (✕ ou Esc):** libera a memória, cancela o pedido em andamento e devolve o cérebro anterior.
 - Arquivos: `src/main/pedido-imagem.js`, `test/pedido-imagem.test.js`, `test/modo-imagem.test.js`.
 
-## Gravador de tela (cartão do HUD)
+## Gravador de tela
 - O cartão vermelho **Gravação de tela** (no lugar do Nano Banana) lembra o atalho do Windows **Win + Shift + R** (Ferramenta de Captura).
 - **Clique no ícone redondo:** aperta o atalho **Win + Shift + R** por você e a barra de gravação do Windows aparece. Quem grava é o Windows (Windows 11, Ferramenta de Captura).
 - **Clique no resto do cartão** (ou Enter/Espaço com ele em foco): abre a pasta `%USERPROFILE%\Videos\Gravações de Tela`, onde o Windows salva os vídeos. Se essa pasta não existir, o Jarvis procura a pasta Vídeos do Windows e, sem achar, cria a pedida.
-- Ele aparece e some junto com os outros painéis do HUD (botão direito no orbe).
+- Os painéis HUD estão ativos; o recurso de gravação permanece nos módulos do app.
 - Arquivos: `src/main/gravacoes.js`, `src/main/atalho-gravacao.ps1`, `src/renderer/avatar-paineis.js`, `src/renderer/avatar-rosto.css`, `test/gravacoes.test.js`.
 
+
+
+## Nota de manutenção — 26/12/2026
+
+### Menu do botão direito
+O menu precisa funcionar tanto quando o botão direito é pressionado sobre o avatar (iframe) quanto sobre a janela principal. O avatar encaminha o evento por mensagem para `orb.js`, que chama a ponte segura do preload e o IPC do processo principal. Se o menu parar, investigue esse caminho completo antes de alterar o menu nativo.
+
+### Painéis antigos e sombra residual
+Os painéis HUD fazem parte da interface ativa. O HTML principal (`src/renderer/orb.html`) não carrega mais `painel.css` nem `painel.js`, e não contém o antigo elemento `#painel`. O código antigo pode permanecer no repositório como legado; não o incluir novamente na janela principal nem confundir com o Painel de Controle do reator. Se ainda aparecer uma sombra, identifique a origem visual exata antes de apagar outros estilos ou componentes.
+
+### Intensidade dos LEDs
+O ajuste por camada está em `src/renderer/avatar-novo/led-intensity.js`, incluído pelo `avatar-novo/index.html`. Os valores são salvos no Painel de Controle. A animação de voz de algumas camadas lê `--led-intensity`; testar o controle e a resposta luminosa durante escuta e fala. Salvar e reiniciar o Jarvis quando necessário para aplicar os ajustes persistidos.
+
+### Importante: mudanças não aparecendo no aplicativo
+Em 26/12/2026, os testes automatizados e verificações de sintaxe passaram, mas o usuário informou que as alterações ainda não estavam sendo aplicadas visualmente. Foi identificado um processo Electron iniciado de `C:\\J.A.R.V.I.S` às 15:40, depois das gravações dos arquivos alterados; mesmo assim, a falha permaneceu sem diagnóstico. Portanto, não considerar menu, remoção de sombra ou intensidade visual como validados até conferir a interface em execução. Verificar instância, janela/iframe e carregamento real antes de modificar mais arquivos.
+
+**Estado do repositório:** existem alterações locais ainda sem commit. Antes de trabalhar, conferir `git status` e preservar todas elas. Backups desta atualização dos guias: `%USERPROFILE%\\Downloads\\backup-jarvis\\2026-12-26-atualizacao-guias\\`.

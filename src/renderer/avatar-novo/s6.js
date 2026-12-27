@@ -21,8 +21,13 @@
   svg.appendChild(add('line',{x1,y1,x2,y2},'tick',`animation-delay:calc(${-i/48*5.4}s*var(--t))`))}
  layer.after(svg);
  /* acompanha posicao, tamanho e visibilidade da camada 4 */
- (function sync(){const s=getComputedStyle(layer),o=svg.style;
+ function sync(){const s=getComputedStyle(layer),o=svg.style;
   o.left=layer.offsetLeft+'px';o.top=layer.offsetTop+'px';o.width=layer.offsetWidth+'px';o.height=layer.offsetHeight+'px';
   o.zIndex=s.zIndex;o.transform=s.transform;o.translate=s.translate;o.rotate=s.rotate;o.scale=s.scale;o.opacity=s.opacity;o.visibility=s.visibility;
-  o.display=s.display==='none'?'none':'block';requestAnimationFrame(sync)})();
+  o.display=s.display==='none'?'none':'block';}
+ sync();
+ const mo=new MutationObserver(()=>requestAnimationFrame(sync));
+ mo.observe(document.body,{attributes:true,attributeFilter:['class','data-state']});
+ mo.observe(layer,{attributes:true,attributeFilter:['style','class']});
+ window.addEventListener('resize',sync);
 })();

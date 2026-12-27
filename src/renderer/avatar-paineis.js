@@ -298,8 +298,7 @@
   }
   const fecha = () => menu.classList.remove('aberto');
   addEventListener('contextmenu', e => {
-    e.preventDefault();
-    try { parent.postMessage({ __jarvis_menu: 1 }, '*'); } catch (err) {}
+    e.preventDefault(); // o pedido do menu ja e feito pelo avatar-orbe.js
   });
   addEventListener('pointerdown', e => { if (!menu.contains(e.target)) fecha(); }, true);
   addEventListener('keydown', e => { if (e.key === 'Escape') fecha(); });

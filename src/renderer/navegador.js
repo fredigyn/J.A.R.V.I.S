@@ -48,7 +48,7 @@
   let idAtual = null;
   // Durante a tarefa o painel fica "ligado mas invisível" (a página do ChatGPT/Claude precisa continuar rodando);
   // ele só aparece quando a tarefa termina, fica TEMPO_PAINEL ms na tela e fecha sozinho.
-  const TEMPO_PAINEL = 10000;
+  const TEMPO_PAINEL = 25000;
   let emTarefa = 0; let timerFecha = 0; let timerFechaAnim = 0;
   function deveManterAtivo() {
     if (emTarefa > 0) return true;
@@ -214,22 +214,31 @@
   // Páginas de login: se o cérebro caiu numa delas, não adianta esperar a caixa de mensagem aparecer.
   const URL_LOGIN = /^https:\/\/claude\.ai\/(login|logout|onboarding)|auth\.openai\.com|chatgpt\.com\/auth\/|accounts\.google\.com|\/(login|log-in|sign-?in)(\/|\?|$)/i;
   async function esperarPagina(v, id) {
-    let naLogin = 0;
-    for (let i = 0; i < 60; i++) {
+    let naLogin = 0, urlEstavel = '', estavel = 0;
+    // O ChatGPT alterna o editor durante a hidratação; aceita os formatos atuais e os fallbacks.
+    const seletorEditor = '#prompt-textarea, div[contenteditable="true"].ProseMirror, [contenteditable="true"], textarea';
+    for (let i = 0; i < 180; i++) {
       if (id && cancelados.has(id)) throw new Error('Tarefa cancelada.');
       if (prontos.has(v)) {
         let url = '';
         try { url = v.getURL(); } catch {}
         naLogin = URL_LOGIN.test(url) ? naLogin + 1 : 0;
-        if (naLogin >= 4) throw new Error('O ' + SITES[cerebro].nome + ' está sem login. Abra o painel do cérebro, entre na conta e peça de novo.');
+        if (naLogin >= 8) throw new Error('O ' + SITES[cerebro].nome + ' está sem login. Abra o painel do cérebro, entre na conta e peça de novo.');
         try {
-          const pronto = await v.executeJavaScript(`!!document.querySelector('textarea, [contenteditable="true"]') && (!document.readyState || document.readyState === 'complete')`, true);
-          if (pronto) return;
-        } catch {}
+          const estado = await v.executeJavaScript(`(() => {
+            const el = document.querySelector(${JSON.stringify(seletorEditor)});
+            return { pronto: !!el && el.isConnected && (!document.readyState || document.readyState === 'complete'), editor: el ? (el.id || el.getAttribute('contenteditable') || el.tagName) : '', url: location.href };
+          })()`, true);
+          if (estado && estado.pronto && estado.url === url) {
+            const chave = estado.url + '|' + estado.editor;
+            if (chave === urlEstavel) estavel++; else { urlEstavel = chave; estavel = 1; }
+            if (estavel >= 3) { await esperar(900); return; }
+          } else { urlEstavel = ''; estavel = 0; }
+        } catch { urlEstavel = ''; estavel = 0; }
       }
       await esperar(500);
     }
-    throw new Error('Não encontrei a caixa de mensagem. Abra o painel, faça login no ' + SITES[cerebro].nome + ' e tente novamente.');
+    throw new Error('A página do ' + SITES[cerebro].nome + ' não estabilizou ou não apresentou um campo de mensagem após 90 segundos. Verifique o login e tente novamente.');
   }
   // Página pode recarregar ou redirecionar no meio do envio/leitura ("WebFrame was removed before script could run").
   const FRAME_MORTO = /WebFrame was removed|frame was destroyed|Object has been destroyed|execution context was destroyed|Script failed to execute/i;
@@ -344,17 +353,65 @@
       const selAntes = modo === 'claude'
         ? '.font-claude-message, [data-testid="assistant-message"], [data-is-streaming]'
         : modo === 'chatgpt'
-          ? '[data-markdown-text-style="assistant-message"], [data-chatgpt-copy-reference="1"]'
+          ? '[data-message-author-role="assistant"]'
           : '[data-message-author-role="assistant"], div.markdown, .markdown, [data-testid^="conversation-turn"] article, article';
-      antesEnvio = await v.executeJavaScript(`Array.from(document.querySelectorAll(${JSON.stringify(selAntes)})).map((e) => (e.innerText || e.textContent || '').trim()).filter(Boolean)`, true) || [];
+      antesEnvio = await v.executeJavaScript(`Array.from(document.querySelectorAll(${JSON.stringify(selAntes)})).map((e) => (e.innerText || e.textContent || '').trim()).filter((t) => ${JSON.stringify(modo)} === 'chatgpt' || !!t)`, true) || [];
     } catch {}
     status.textContent = 'Enviando tarefa ao ' + site.nome + '…';
     const fragEnvio = String(prompt).trim().split('\n').pop().slice(-50);
-    const enviado = await executarEnvio(v, id, fragEnvio, `(async () => {
+    let enviado;
+    if (modo === 'chatgpt') {
+      // O ChatGPT/React precisa da inserção nativa do Chromium para habilitar o composer.
+      const seletorChatGPT = '#prompt-textarea, div[contenteditable="true"].ProseMirror, [contenteditable="true"], textarea';
+      const preparado = await v.executeJavaScript(`(() => {
+        const el = Array.from(document.querySelectorAll(${JSON.stringify(seletorChatGPT)}))
+          .find((item) => item.getClientRects().length > 0);
+        if (!el) return false;
+        el.focus();
+        if (el.matches('textarea')) {
+          const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set;
+          if (setter) setter.call(el, '');
+          else el.value = '';
+          el.dispatchEvent(new Event('input', { bubbles: true }));
+        } else {
+          const faixa = document.createRange();
+          faixa.selectNodeContents(el);
+          const sel = window.getSelection();
+          sel.removeAllRanges();
+          sel.addRange(faixa);
+          document.execCommand('delete');
+        }
+        el.focus();
+        window.__jarvisCaixa = el;
+        return true;
+      })()`, true);
+      if (!preparado) throw new Error('Não encontrei uma caixa de mensagem visível do ChatGPT.');
+      v.focus();
+      await v.insertText(String(prompt));
+      await esperar(350);
+      enviado = await v.executeJavaScript(`(() => {
+        const seletor = 'button#composer-submit-button, button[data-testid="send-button"], button[aria-label*="Enviar" i], button[aria-label*="Send" i]';
+        const botao = Array.from(document.querySelectorAll(seletor))
+          .find((item) => item.getClientRects().length > 0 && !item.disabled && item.getAttribute('aria-disabled') !== 'true');
+        if (botao) { botao.click(); return true; }
+        return false;
+      })()`, true);
+      if (!enviado) {
+        v.focus();
+        v.sendInputEvent({ type: 'keyDown', keyCode: 'Return' });
+        v.sendInputEvent({ type: 'char', keyCode: '\\r' });
+        v.sendInputEvent({ type: 'keyUp', keyCode: 'Return' });
+      }
+      enviado = 'ok';
+    } else {
+      enviado = await executarEnvio(v, id, fragEnvio, `(async () => {
       const texto = ${JSON.stringify(String(prompt).slice(0, 12000))};
       const modo = ${JSON.stringify(modo)};
-      const el = document.querySelector(modo === 'claude' ? 'div[contenteditable="true"].ProseMirror, [contenteditable="true"]' : 'textarea, [contenteditable="true"]')
-        || document.querySelector('textarea');
+      const el = document.querySelector(modo === 'chatgpt'
+        ? '#prompt-textarea, div[contenteditable="true"].ProseMirror, [contenteditable="true"], textarea'
+        : modo === 'claude'
+          ? 'div[contenteditable="true"].ProseMirror, [contenteditable="true"], textarea'
+          : 'textarea, [contenteditable="true"]');
       if (!el) return false;
       el.focus();
       if (el.matches('textarea')) {
@@ -375,16 +432,49 @@
           el.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: texto, composed: true }));
         }
       }
+      // No ChatGPT, notifica também o React para atualizar o composer na Nova Conversa.
+      if (modo === 'chatgpt') {
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+      }
       // Envia e CONFERE: só está enviado quando a caixa esvazia.
       window.__jarvisCaixa = el;
-      const saiu = () => !el.isConnected || String((el.matches('textarea') ? el.value : el.innerText) || '').trim().length < 20;
+      const saiu = () => !el.isConnected || String((el.matches('textarea') ? el.value : el.innerText) || '').trim().length === 0;
       // O botão de enviar mais próximo da caixa (há outros botões "Enviar" na página).
       const acharBotao = () => {
+        const seletorEnviar = 'button#composer-submit-button, button[data-testid="send-button"], button[aria-label*="Enviar" i], button[aria-label*="Send" i]';
+        if (modo === 'chatgpt') {
+          const direto = document.querySelector(seletorEnviar);
+          if (direto) return direto;
+          const formulario = el.closest('form');
+          const contenedor = formulario || el.parentElement;
+          if (contenedor) {
+            const submit = contenedor.querySelector('button[type="submit"]');
+            if (submit) return submit;
+            const caixa = el.getBoundingClientRect();
+            const ignorar = /anexar|attach|microfone|mic|voz|voice|pesquisar|search/i;
+            const candidatos = Array.from(contenedor.querySelectorAll('button')).filter((b) => {
+              if (b.disabled || b.getAttribute('aria-disabled') === 'true') return false;
+              if (ignorar.test(b.getAttribute('aria-label') || '')) return false;
+              const r = b.getBoundingClientRect();
+              return r.width > 0 && r.height > 0 && r.left >= caixa.right - 4;
+            });
+            if (candidatos.length) return candidatos[candidatos.length - 1];
+          }
+          return null;
+        }
+        const corresponde = (x) => x.matches(seletorEnviar) || x.getAttribute('data-testid') === 'send-button' || /send|enviar/i.test(x.getAttribute('aria-label') || '');
+        // Primeiro procura perto do editor para não clicar em controles de outras áreas.
         for (let no = el.parentElement; no; no = no.parentElement) {
-          const b = Array.from(no.querySelectorAll('button')).find((x) => x.getAttribute('data-testid') === 'send-button' || /send|enviar/i.test(x.getAttribute('aria-label') || ''));
+          const b = Array.from(no.querySelectorAll('button')).find(corresponde);
           if (b) return b;
         }
-        return null;
+        const formulario = el.closest('form');
+        if (formulario) {
+          const b = formulario.querySelector(seletorEnviar) || Array.from(formulario.querySelectorAll('button')).find(corresponde);
+          if (b) return b;
+        }
+        return document.querySelector(seletorEnviar) || null;
       };
       const inicio = Date.now();
       let ultimoClique = 0;
@@ -398,6 +488,7 @@
       const b = acharBotao();
       return b ? (b.getAttribute('aria-label') || 'sem nome') + (b.disabled ? ', desativado' : ', clicado sem efeito') : 'não encontrado';
     })()`);
+    }
     if (!enviado) throw new Error('Não encontrei a caixa de mensagem do ' + site.nome + '.');
     if (id && cancelados.has(id)) throw new Error('Tarefa cancelada.');
     if (enviado !== 'ok') {
@@ -410,7 +501,7 @@
       await esperar(1500);
       let parado = false;
       try {
-        parado = await v.executeJavaScript('(() => { const c = window.__jarvisCaixa; return !!c && c.isConnected && String(c.value || c.innerText || "").trim().length >= 20; })()', true);
+        parado = await v.executeJavaScript('(() => { const c = window.__jarvisCaixa; return !!c && c.isConnected && String(c.value || c.innerText || "").trim().length > 0; })()', true);
       } catch (e) {
         if (!FRAME_MORTO.test(String((e && e.message) || e))) throw e;
       }
@@ -489,21 +580,33 @@
       const SELETORES = modo === 'claude'
         ? ['.font-claude-message, [data-testid="assistant-message"], [data-is-streaming]']
         : modo === 'chatgpt'
-          ? ['[data-markdown-text-style="assistant-message"]', '[data-chatgpt-copy-reference="1"]']
+          ? ['[data-message-author-role="assistant"]', '[data-message-author-role="assistant"] .markdown', '[data-markdown-text-style="assistant-message"]', '[data-chatgpt-copy-reference="1"]', 'article[data-testid^="conversation-turn"] .markdown']
           : ['[data-message-author-role="assistant"]', 'div.markdown', '.markdown', '[data-testid^="conversation-turn"] article', 'article'];
       let usado = '';
       const lista = () => {
         for (const sel of SELETORES) {
           const vistos = new Set();
-          const ts = semFontes(() => Array.from(document.querySelectorAll(sel)).map(texto)).filter((s) => s && !vistos.has(s) && (vistos.add(s), true));
-          if (ts.length) { usado = sel; return ts; }
+          const ts = semFontes(() => Array.from(document.querySelectorAll(sel)).map(texto));
+          const validos = modo === 'chatgpt' ? ts : ts.filter((s) => s && !vistos.has(s) && (vistos.add(s), true));
+          if (validos.length) { usado = sel; return validos; }
         }
         usado = '';
         return [];
       };
-      const gerando = () => !!document.querySelector(modo === 'claude'
-        ? '[data-is-streaming="true"], button[aria-label*="Stop" i], button[aria-label*="Parar" i]'
-        : '[data-testid="stop-button"], button[aria-label*="Stop" i], button[aria-label*="Parar" i], button[aria-label*="Interromper" i]');
+      const gerando = () => {
+        if (modo === 'claude') return !!document.querySelector('[data-is-streaming="true"], button[aria-label*="Stop" i], button[aria-label*="Parar" i]');
+        if (modo !== 'chatgpt') return !!document.querySelector('[data-testid="stop-button"], button[aria-label*="Stop" i], button[aria-label*="Parar" i], button[aria-label*="Interromper" i]');
+        const parar = document.querySelector('[data-testid="stop-button"], button[aria-label*="Stop" i], button[aria-label*="Parar" i], button[aria-label*="Interromper" i], .result-streaming');
+        if (parar) return true;
+        const mensagens = document.querySelectorAll('[data-message-author-role="assistant"]');
+        const ultima = mensagens[mensagens.length - 1];
+        if (!ultima) return false;
+        const indicadores = ultima.querySelectorAll('[role="status"], [aria-live], [data-testid*="search" i], [data-testid*="think" i], [data-testid*="reason" i], [aria-label*="search" i], [aria-label*="pens" i], [class*="search" i], [class*="think" i], [class*="reason" i]');
+        return Array.from(indicadores).some((el) => {
+          const sinal = [el.getAttribute('data-testid'), el.getAttribute('aria-label'), el.className, el.innerText || el.textContent || ''].join(' ');
+          return /(searching|searched|pesquisando|pesquisou|buscando|buscou|thinking|pensando|raciocinando|reasoning|analisando|researching|pesquisa na web)/i.test(sinal);
+        });
+      };
 
       // Linhas de "etapa" que não devem ser faladas: Pensou por 20s, Processando…, Criando…, Trabalhando…, rótulos da página.
       const PADRAO_STATUS = /^(pensando|processando|trabalhando|analisando|pesquisando|procurando|buscando|criando|gerando|executando|lendo|escrevendo|abrindo|apagando|excluindo|verificando|preparando|carregando|aguardando|organizando|atualizando|configurando|instalando|baixando|salvando|conectando|iniciando|finalizando|thinking|processing|working|analyzing|searching|creating|generating|running|reading|writing|opening|deleting|checking|loading)\\b/i;
@@ -592,9 +695,8 @@
       let temMarcador = false;
       // Último recurso: tudo o que aparece na página depois do pedido enviado (sem menu lateral e sem rodapé).
       const depoisDoPedido = () => {
-        // No ChatGPT, não varre o texto geral da página: isso pode capturar anúncios ou mensagens antigas.
-        // Se os seletores próprios não encontrarem a resposta, é mais seguro falhar do que falar conteúdo aleatório.
-        if (modo === 'chatgpt') { temMarcador = false; return ''; }
+        // Último recurso: procura a resposta somente depois do trecho exclusivo do pedido recém-enviado.
+        // Os seletores específicos continuam sendo a primeira opção; esta busca evita perder respostas quando o DOM muda.
         const corpo = semFontes(() => document.body.innerText || '');
         const i = trecho ? corpo.lastIndexOf(trecho) : -1;
         if (i < 0) { temMarcador = false; return ''; }
@@ -659,19 +761,27 @@
           throw new Error('Tarefa cancelada.');
         }
         const atual = lista();
+        const temNovaMensagem = modo === 'chatgpt' && atual.length > antes.length;
         const ultimoMsg = atual[atual.length - 1] || '';
         let fala = '';
-        if (ultimoMsg && ultimoMsg !== ultimoAntes) { fala = limparFala(ultimoMsg); via = 'mensagem'; }
+        if (modo === 'chatgpt') {
+          // No ChatGPT, só o turno de assistente acrescentado depois do envio pertence a este pedido.
+          // Mesmo vazio, o novo bloco é reconhecido e mantido enquanto pesquisa/pensa.
+          if (temNovaMensagem) { fala = limparFala(ultimoMsg); via = 'mensagem'; }
+          else { fala = ''; via = 'aguardando-mensagem'; }
+        } else if (ultimoMsg && ultimoMsg !== ultimoAntes) { fala = limparFala(ultimoMsg); via = 'mensagem'; }
         else { fala = depoisDoPedido(); via = temMarcador ? 'depois-do-marcador' : 'depois-do-pedido'; }
         let streamOk = true;
         { // vale para todos os cérebros
-          const novas = atual.filter((m) => !antes.includes(m)).join('\\n');
-          const m = extrair(novas) || extrair(depoisDoPedido());
+          const novas = modo === 'chatgpt'
+            ? (temNovaMensagem ? [ultimoMsg].join('\\n') : '')
+            : atual.filter((m) => !antes.includes(m)).join('\\n');
+          const m = modo === 'chatgpt' ? extrair(novas) : (extrair(novas) || extrair(depoisDoPedido()));
           if (m) { fala = limparLinks(m.texto); via = 'resultado'; fechado = m.fechado; }
           else {
             // Sem marcadores, usa a resposta capturada; o fallback agora também atende ao ChatGPT.
             streamOk = false;
-            if (modo === 'chatgpt' && false) {
+            if (modo === 'chatgpt' && !temNovaMensagem) {
               fala = '';
               planoAnterior = '';
             } else {
@@ -696,12 +806,12 @@
         // Limite de uso ou conta que não responde: avisa logo, em vez de esperar o tempo acabar.
         {
           const decorrido = Date.now() - inicio;
-          const comResposta = via === 'mensagem' || via === 'resultado';
+          const comResposta = (via === 'mensagem' && !!fala) || via === 'resultado';
           const semTexto = !fala && !planoAnterior;
           if (!gerando() && !comResposta && decorrido >= 3000 && String(fala).length < 300 && contarLimite(corpoAtual) > limiteAntes) {
             throw new Error('O ' + ${JSON.stringify(site.nome)} + ' atingiu o limite de uso do plano. Tente de novo mais tarde.');
           }
-          if (!gerando() && semTexto && decorrido >= 20000) {
+          if (!gerando() && semTexto && decorrido >= 60000) {
             throw new Error(contarLimite(corpoAtual) > 0
               ? 'O ' + ${JSON.stringify(site.nome)} + ' atingiu o limite de uso do plano. Tente de novo mais tarde.'
               : 'O ' + ${JSON.stringify(site.nome)} + ' não começou a responder. Confira se a conta está logada e se o plano não chegou ao limite.');

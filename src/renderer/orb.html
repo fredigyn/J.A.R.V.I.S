@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="pt-BR" style="background:transparent!important;background-color:rgba(0,0,0,0)!important">
 <head>
   <meta charset="utf-8">
@@ -8,7 +8,6 @@
   <link rel="stylesheet" href="orb.css">
     <link rel="stylesheet" href="tela.css">
   <link rel="stylesheet" href="navegador.css">
-  <link rel="stylesheet" href="painel.css">
 </head>
 <body data-state="sleeping" data-connected="false" data-muted="false" style="background:transparent!important;background-color:rgba(0,0,0,0)!important">
   <main id="stage">
@@ -95,24 +94,9 @@
       <div id="navegador-palco" class="navegador-palco"></div>
       <footer>ESC ou × para voltar ao rosto</footer>
     </section>
-
-    <!-- Painel de resultado: aparece quando uma tarefa do cérebro OpenCode termina (12 s) -->
-    <section id="painel" role="status" aria-live="polite" hidden>
-      <div class="p-varre"></div>
-      <header>
-        <span class="p-tag"><i></i>RESULTADO</span>
-        <span class="p-tarefa" id="p-tarefa"></span>
-        <span class="p-seg" id="p-seg"></span>
-      </header>
-      <div class="p-corpo" id="p-corpo"></div>
-      <div class="p-arquivos" id="p-arquivos" hidden></div>
-      <footer>Clique ou Esc para voltar ao rosto</footer>
-      <div class="p-barra"><i id="p-barra"></i></div>
-    </section>
-  </main>
+</main>
 
   <script src="orb.js"></script>
-  <script src="painel.js"></script>
   <script src="tela.js"></script>
   <script src="navegador.js"></script>
 </body>

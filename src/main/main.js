@@ -1,4 +1,4 @@
-﻿'use strict';
+'use strict';
 const path = require('path');
 const fs = require('fs');
 const { pathToFileURL } = require('url');
@@ -45,6 +45,7 @@ const { ehPedidoDeImagem } = require('./pedido-imagem');
 
 const ROOT = path.join(__dirname, '..');
 const ICON = path.join(ROOT, '..', 'assets', 'icon.png');
+const ICON_TRAY = process.platform === 'win32' ? path.join(ROOT, '..', 'assets', 'icon.ico') : ICON;
 const ORB_SIZES = [
   { label: '1 · Mínimo', value: 1 },
   { label: '2 · Pequeno', value: 2 },
@@ -67,7 +68,7 @@ app.commandLine.appendSwitch('disable-background-timer-throttling');
 app.commandLine.appendSwitch('force_high_performance_gpu');   // TESTE de fluidez: usa a RTX 4060 (antes: force_low_power_gpu)
 app.setAppUserModelId('local.jarvis.hibrido');
 
-let store, opencode, cerebroOpencode, live, voz, orb, settingsWin, tray;
+let store, opencode, cerebroOpencode, live, voz, orb, settingsWin, editorWin, tray;
 let muted = false;
 let micOpen = false;
 let pttActive = false;
@@ -80,6 +81,7 @@ let cerebroSeq = 0;
 const cerebroWaiters = new Map();
 const aborts = new Map();
 const orphaned = new Set(); // chamadas que o Gemini descartou: o resultado vira notificação
+let ultimoDelegate = { task: '', hora: 0 };
 
 const log = (...args) => {
   try { fs.appendFileSync(path.join(app.getPath('userData'), 'jarvis.log'), `${new Date().toISOString()} ${args.join(' ')}\n`); } catch {}
@@ -363,6 +365,28 @@ function openSettings() {
   settingsWin.on('closed', () => { settingsWin = null; });
 }
 
+// Estúdio visual: mesma origem app://jarvis do avatar em execução, portanto compartilha os ajustes salvos no localStorage.
+function openAvatarEditor() {
+  if (editorWin && !editorWin.isDestroyed()) {
+    if (editorWin.isMinimized()) editorWin.restore();
+    editorWin.show();
+    editorWin.focus();
+    return;
+  }
+  editorWin = secureWindow({
+    width: 1440, height: 920, minWidth: 1120, minHeight: 720,
+    title: 'Jarvis — Painel de Controle', autoHideMenuBar: true,
+    backgroundColor: '#050a12'
+  }, 'orb.js', 'avatar-novo/index.html?editor=1');
+  editorWin.setMenu(null);
+  editorWin.on('closed', () => { editorWin = null; });
+}
+
+function hideAvatarEditor() {
+  if (editorWin && !editorWin.isDestroyed()) editorWin.hide();
+}
+
+
 // O OpenCode só pede permissão para ações que ele mesmo não libera sozinho (configuração dele).
 // O padrão é Negar; o usuário libera uma vez se quiser.
 async function askPermission(req) {
@@ -390,6 +414,9 @@ async function delegate(call, tarefaPronta) {
   if (call.name !== 'delegate' && !tarefaPronta) return live.reply(call, { error: 'Ferramenta desconhecida.' });
   const task = String(tarefaPronta || (call.args && call.args.task) || '').trim();
   if (!task) return live.reply(call, { error: 'Tarefa vazia.' });
+  if (!tarefaPronta && task === ultimoDelegate.task && Date.now() - ultimoDelegate.hora < 20000) {
+    return live.reply(call, { status: 'concluida', aviso: 'ATENÇÃO: esta exata tarefa acabou de ser concluída e entregue ao usuário. NÃO chame delegate novamente. Fique em silêncio e aguarde o próximo pedido do usuário.' });
+  }
 
   const controller = new AbortController();
   aborts.set(call.id, controller);
@@ -410,6 +437,7 @@ async function delegate(call, tarefaPronta) {
     const pedido = pedirAoCerebro(task, controller.signal, info);
     if (info.cerebro === 'gemini') pedidosImagem.add(controller);
     const result = await pedido;
+    ultimoDelegate = { task, hora: Date.now() };
     log('cérebro resposta', String(result).slice(0, 3000));
     if (info.cerebro === 'opencode') {
       painelResultado = { task: task.slice(0, 200), text: String(result).slice(0, 6000), files: Array.isArray(info.arquivos) ? info.arquivos : [] };
@@ -501,6 +529,15 @@ async function showMenu() {
       { label: '🗂️ Sessões do OpenCode', submenu: sessionItems }
     ] : []),
     { type: 'separator' },
+    { label: '\ud83e\udde9 Pain\u00e9is', submenu: [['pn-cerebro', 'C\u00e9rebro (horizontal)'], ['pn-cerebros', 'C\u00e9rebros (vertical)'], ['pn-temperatura', 'Temperatura'], ['pn-sistema', 'Sistema'], ['pn-cotacoes', 'Bitcoin e d\u00f3lar']].map(([id, nome]) => ({
+      label: nome, type: 'checkbox', checked: !(store.get('paineisOcultos') || []).includes(id),
+      click: (i) => {
+        const fora = (store.get('paineisOcultos') || []).filter((x) => x !== id);
+        if (!i.checked) fora.push(id);
+        store.set({ paineisOcultos: fora });
+        for (const f of orb.webContents.mainFrame.framesInSubtree) f.executeJavaScript(`window.__paineisOcultar && window.__paineisOcultar(${JSON.stringify(fora)})`).catch(() => {});
+      }
+    })) },
     { label: '🔮 Tamanho do orbe', submenu: ORB_SIZES.map((o) => ({
       label: o.label, type: 'radio', checked: (Number(store.get('orbSize')) || 5) === o.value, click: () => setOrbSize(o.value) })) },
     { label: '🗣️ Voz do Jarvis', submenu: [
@@ -531,6 +568,7 @@ function registerIpc() {
   // Só aceita mensagens vindas das próprias janelas.
   const from = (win, e) => win && !win.isDestroyed() && e.sender === win.webContents;
   const onOrb = (channel, fn) => ipcMain.on(channel, (e, arg) => { if (from(orb, e)) fn(arg); });
+  ipcMain.on('editor:hide', (e) => { if (from(editorWin, e)) hideAvatarEditor(); });
 
   onOrb('orb:interactive', (on) => { orb.setIgnoreMouseEvents(!on, { forward: true }); });
   onOrb('orb:toggle', toggleConversation);
@@ -687,7 +725,7 @@ if (s.status === 'off') {
     if (voz) voz.feed(text);
   });
   live.on('interrupted', () => { ignorarSaidaVoz = false; calarGemini = 0; if (voz) voz.stop(); toOrb('interrupted'); });
-  live.on('heard', () => { ignorarSaidaVoz = false; toOrb('heard'); });
+  live.on('heard', () => { ultimoDelegate.hora = 0; ignorarSaidaVoz = false; toOrb('heard'); });
   live.on('turnComplete', () => { if (voz) voz.endTurn(); calarGemini = 0; toOrb('turn-complete'); });
   live.on('toolCall', (call) => {
     const run = call.name === 'ver_tela' ? verTelaFerramenta(call) : delegate(call);
@@ -749,15 +787,16 @@ if (!app.requestSingleInstanceLock()) {
     registerIpc();
     createOrb();
 
-    tray = new Tray(ICON);
+    tray = new Tray(ICON_TRAY);
     tray.setToolTip('Jarvis Híbrido');
     tray.setContextMenu(Menu.buildFromTemplate([
       { label: '👁️ Mostrar/ocultar orbe', click: toggleOrb },
       { label: '🖥️ Desktop Commander — mostrar console', click: dc.abrirDiagnostico },
       { label: '⚙️ Configurações…', click: openSettings },
+      { label: '🎛️ Painel de Controle do Jarvis', click: openAvatarEditor },
       { label: '🚪 Sair', click: () => app.quit() }
     ]));
-    tray.on('click', showOrb);
+    tray.on('click', openAvatarEditor);
     globalShortcut.register('CommandOrControl+Shift+J', toggleOrb);
     globalShortcut.register('CommandOrControl+Alt+S', () => verTela('atalho').catch((e) => log('ver_tela', e.stack)));
   });

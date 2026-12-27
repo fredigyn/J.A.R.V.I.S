@@ -25,7 +25,7 @@ const AJUSTES = {
     },
     "ledEnabled": {
       "layer-4": true,
-      "layer-3": false,
+      "layer-3": true,
       "layer-5": true,
       "layer-6": true,
       "layer-1": false,
@@ -71,9 +71,9 @@ const AJUSTES = {
         "layer-6": "#ffffff",
         "layer-3": "#ffffff",
         "layer-2": "#fafafa",
-        "layer-5": "#00fbff",
+        "layer-5": "#ffffff",
         "layer-7": "#ffffff",
-        "layer-4": "#fafafa",
+        "layer-4": "#ffffff",
         "layer-8": "#ff0000",
         "layer-1": "#ff0000"
       }
@@ -102,10 +102,10 @@ const AJUSTES = {
     },
     "rest": {
       "enabled": {
-        "layer-4": true,
+        "layer-4": false,
         "layer-3": false,
-        "layer-5": true,
-        "layer-6": true,
+        "layer-5": false,
+        "layer-6": false,
         "layer-1": false,
         "layer-2": false,
         "layer-7": false,
@@ -124,4 +124,5 @@ const AJUSTES = {
     }
   })
 };
-try { for (const [k, v] of Object.entries(AJUSTES)) localStorage.setItem(k, v); } catch (e) {}
+// Semeia os ajustes iniciais apenas na primeira execucao. O que for salvo no Estudio deve sobreviver aos proximos carregamentos do avatar.
+try { for (const [k, v] of Object.entries(AJUSTES)) { if (localStorage.getItem(k) === null) localStorage.setItem(k, v); } } catch (e) {}

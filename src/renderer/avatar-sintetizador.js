@@ -75,6 +75,7 @@ const sintX = sintCv.getContext('2d');
 const sintAlvo = new Float32Array(SN), sintVal = new Float32Array(SN), sintPico = new Float32Array(SN);
 let sintQuem = 'user', sintT = -1e9, sintNivel = 0, sintFase = 0;
 const sintCor = [90,200,255];
+let sintEscMenu = 1;   // tamanho escolhido no menu (mesma tabela do reator)
 function sintReceber(v){
   if(!v || !Array.isArray(v.b)) return;
   for(let i=0;i<SN;i++) sintAlvo[i] = Math.max(0, Math.min(1, +v.b[i] || 0));
@@ -88,16 +89,21 @@ function desenharSintetizador(agora, dt){
   if(!gm || gm.k < 0.02 || (!reatorAtivo && gm.vis < 0.02)){ if(sintCv.style.display !== 'none') sintCv.style.display = 'none'; return; }
   sintCv.style.display = 'block';
   const SINT_ESC = 0.541875*1.3*1.2*1.25*1.2, SINT_DESCE = 16, SINT_MENOS_LARGURA = 0, SINT_TAMANHO_EXTRA = 1.2;   // tamanho do sintetizador (+30%, +20% e +25%) e quanto desce abaixo do orb (76 px = 2 cm)
-  const topoBase = gm.cy + gm.R*1.04 + SINT_DESCE, livre = innerHeight - 100 - topoBase, topoY = topoBase;   /* EXTRA = desce mais 2 cm (113 px nesta tela de 34x19 cm), sem mudar o tamanho */   // 100 px: faixa dos botÃµes no fim da tela
-  const alt = Math.max(50, Math.min(gm.R*0.95, livre/(0.62*SINT_ESC*SINT_TAMANHO_EXTRA)));
+  // tudo e calculado no tamanho 5 e depois multiplicado pela escala do menu: mantem a proporcao com o reator
+  const esc = sintEscMenu, Rbase = gm.R/esc;
+  const folga = Rbase*1.04 + SINT_DESCE, livre = innerHeight - 100 - (innerHeight/2 + folga);   // 100 px: faixa dos botoes
+  const alt = Math.max(50, Math.min(Rbase*0.95, livre/(0.62*SINT_ESC*SINT_TAMANHO_EXTRA)));
+  const topoY = gm.cy + (folga + screen.width/34)*esc;   // +1 cm para baixo (tela de 34 cm de largura)
+  const escTam = esc*1.15;   // +15% na largura e na altura
   const W = Math.round(alt*1.8*SINT_ESC*SINT_TAMANHO_EXTRA) + 38 - SINT_MENOS_LARGURA, H = Math.round(alt*0.62*SINT_ESC*SINT_TAMANHO_EXTRA);   // +38 px de largura (1 cm)
   const dpr = Math.min(1.5, window.devicePixelRatio || 1);
-  if(sintCv.width !== Math.round(W*dpr) || sintCv.height !== Math.round(H*dpr)){
-    sintCv.width = Math.round(W*dpr); sintCv.height = Math.round(H*dpr);
-    sintCv.style.width = W+'px'; sintCv.style.height = H+'px';
+  const Wt = W*escTam, Ht = H*escTam;
+  if(sintCv.width !== Math.round(Wt*dpr) || sintCv.height !== Math.round(Ht*dpr)){
+    sintCv.width = Math.round(Wt*dpr); sintCv.height = Math.round(Ht*dpr);
+    sintCv.style.width = Wt+'px'; sintCv.style.height = Ht+'px';
   }
-  sintCv.style.left = Math.round(gm.cx - W/2)+'px';
-  sintCv.style.top = Math.round(Math.min(innerHeight - H - 4, topoY))+'px';
+  sintCv.style.left = Math.round(gm.cx - Wt/2)+'px';
+  sintCv.style.top = Math.round(Math.min(innerHeight - Ht - 4, topoY))+'px';
   sintCv.style.opacity = (gm.k*(reatorAtivo ? 1 : gm.vis)).toFixed(3);
 
   const vivo = agora - sintT < 0.3;
@@ -116,7 +122,7 @@ function desenharSintetizador(agora, dt){
   const cor = a => 'rgba('+(sintCor[0]|0)+','+(sintCor[1]|0)+','+(sintCor[2]|0)+','+Math.max(0,Math.min(1,a))+')';
 
   const g = sintX;
-  g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,H);
+  g.setTransform(dpr*escTam,0,0,dpr*escTam,0,0); g.clearRect(0,0,W,H);
   g.globalCompositeOperation = 'lighter';
   const cx = W/2, cy = H*0.40, by = H*0.82, n = sintNivel;
   const elipse = (rx, ry, y, a0, a1, esp, alfa) => { g.beginPath(); g.ellipse(cx,y,rx,ry,0,a0,a1); g.lineWidth = esp; g.strokeStyle = cor(alfa); g.stroke(); };
@@ -186,7 +192,7 @@ addEventListener('message', e => {
     case 'coberto': janelaCoberta = !!d.v; window.__janelaCoberta = janelaCoberta; break;
     case 'state': trabalhando = (d.v === 'executing'); break;
     case 'spectrum': sintReceber(d.v); break;
-    case 'size': if(window.__setOrbSize){ const nv = +d.v || 5; window.__setOrbSize(({ 1: .2, 2: .35, 3: .55, 3.5: .65, 4: .75, 4.5: .875, 5: 1, 5.5: 1.125 })[nv] || 1); } break;
+    case 'size': if(window.__setOrbSize){ const nv = +d.v || 5; sintEscMenu = ({ 1: .2, 2: .35, 3: .55, 3.5: .65, 4: .75, 4.5: .875, 5: 1, 5.5: 1.125 })[nv] || 1; window.__setOrbSize(sintEscMenu); } break;
     case 'level': extLvl = Math.max(0,Math.min(1,+d.v||0)); extT = agora; break;
   }
 });

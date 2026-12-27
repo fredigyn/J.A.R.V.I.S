@@ -3,6 +3,9 @@
   const palco = document.getElementById('reator-palco');
   const quadro = document.getElementById('reator-cena');
   let mic = 0, micEm = 0, reatorExplodido = false, estadoJarvis = 'idle', falaNivel = 0, falaEm = 0, escalaMenu = 1;
+  // so mostra o reator depois de carregado e com a janela no tamanho real (evita pixel/reflexo na abertura)
+  quadro.style.visibility = 'hidden';
+  quadro.addEventListener('load', () => { const mostrar = () => { if (innerWidth > 200 && innerHeight > 200) quadro.style.visibility = ''; else setTimeout(mostrar, 100); }; setTimeout(mostrar, 250); }, { once: true });
   quadro.src = 'avatar-novo/index.html';
   palco.classList.add('visivel');
   addEventListener('message', e => {
@@ -14,7 +17,7 @@
     if (e.source === parent && d && d.__jarvis === 1 && d.cmd === 'reatorToggleExplode') { reatorExplodido = !reatorExplodido; try { quadro.contentWindow.postMessage({ __reator: 1, cmd: 'toggleExplode' }, '*'); } catch (err) {} }
   });
   // ---- Brilho do reator pulsando junto com os sons de iniciar / voltar ao repouso ----
-  const tx = { ativo: false, tipo: '', inicio: 0, ultimo: 0, env: 0, comecou: false, ultimoEnvio: 0, bandas: [0, 0, 0] };
+  const tx = { ativo: false, tipo: '', inicio: 0, ultimo: 0, env: 0, comecou: false, ultimoEnvio: 0, tempo: 0, bandas: [0, 0, 0] };
   let modoVisto = null;
   function txMandar(dados) {
     try { quadro.contentWindow && quadro.contentWindow.postMessage(Object.assign({ __reator: 1, cmd: 'transicao' }, dados), '*'); } catch (err) {}
@@ -27,6 +30,7 @@
   function txIniciar(tipo, agora) {
     tx.ativo = true; tx.tipo = tipo; tx.inicio = agora; tx.ultimo = agora; tx.ultimoEnvio = 0; tx.comecou = false;
     tx.env = tipo === 'voltar' ? 0.85 : 0;   // no voltar o brilho sai do visual ativo e passa a seguir o som que se apaga
+    tx.tempo = 0;
     tx.bandas[0] = tx.bandas[1] = tx.bandas[2] = 0;
   }
   function txEnviar(agora) {
@@ -34,7 +38,7 @@
     tx.ultimoEnvio = agora;
     const n = Math.max(0, Math.min(1, tx.env));
     const f = Math.max(0, Math.min(1, Math.pow(n, 0.85) * 1.08));
-    txMandar({ ativo: true, tipo: tx.tipo, n: +n.toFixed(3), f: +f.toFixed(3), g: +tx.bandas[0].toFixed(3), m: +tx.bandas[1].toFixed(3), a: +tx.bandas[2].toFixed(3) });
+    txMandar({ ativo: true, tipo: tx.tipo, n: +n.toFixed(3), f: +f.toFixed(3), g: +tx.bandas[0].toFixed(3), m: +tx.bandas[1].toFixed(3), a: +tx.bandas[2].toFixed(3), t: +tx.tempo.toFixed(3) });
   }
   // Chamado antes de avisar o modo ao reator: a troca de estado (ponte.js) obedece a mensagem de modo,
   // entao o brilho ja entra em transicao primeiro.
@@ -59,9 +63,10 @@
     tx.ultimo = agora;
     const s = window.__orb && window.__orb.transicao && window.__orb.transicao();
     const tocando = !!(s && s.ativo && s.tipo === tx.tipo);
-    const kSobe = 1 - Math.exp(-dt / 0.035), kDesce = 1 - Math.exp(-dt / 0.16);
+    const kSobe = 1 - Math.exp(-dt / 0.035), kDesce = 1 - Math.exp(-dt / (tx.tipo === 'iniciar' ? 0.09 : 0.16));
     if (tocando) {
       tx.comecou = true;
+      tx.tempo = +s.tempo || 0;   // relogio do som: a coreografia do iniciar usa estes segundos
       const nivel = +s.nivel || 0;
       tx.env += (nivel - tx.env) * (nivel > tx.env ? kSobe : kDesce);
       const bd = s.bandas;
@@ -79,7 +84,7 @@
       if (agora - tx.inicio > 900 || tx.env < 0.02) { txParar(); return; }
     }
     if (agora - tx.inicio > (tx.tipo === 'iniciar' ? 5400 : 6600)) { txParar(); return; }
-    if (agora - tx.ultimoEnvio < 30) return;   // ~30 quadros por segundo bastam para o brilho
+    if (agora - tx.ultimoEnvio < (tx.tipo === 'iniciar' ? 16 : 30)) return;   // iniciar ~60 quadros/s (acender e onda); voltar ~30 bastam
     txEnviar(agora);
   }
 
@@ -114,7 +119,7 @@
       const falando = estadoJarvis === 'speaking' || (performance.now() - falaEm < 350 && falaNivel > 0.015);
       const trabalhando = estadoJarvis === 'executing' || estadoJarvis === 'working';
       const estado = falando ? 'speaking' : (trabalhando ? 'working' : 'idle');
-      quadro.contentWindow.postMessage({ __reator: 1, modo: i.modo, estado, mic: performance.now() - micEm < 400 ? mic : 0 }, '*');
+      quadro.contentWindow.postMessage({ __reator: 1, modo: i.modo, estado, mic: performance.now() - micEm < 400 ? mic : 0, nivel: falando ? falaNivel : mic }, '*');
     }
   }, 80);
 })();

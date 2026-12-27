@@ -263,3 +263,33 @@ body[data-painel="aberto"] #vertela {
 #vt-cancelar:not(:disabled) { opacity: .9; }
 #vt-cancelar:disabled { opacity: 0.3; }
 #vt-cancelar:disabled::before { filter: grayscale(0.85) brightness(0.7); }
+
+/* Realce de seleção: somente o LED/halo aumenta; o desenho e o tamanho permanecem iguais. */
+#vt-mudo.falando,
+#vt-mic-aberto.aberto,
+#vertela[data-trabalhando="true"] #vt-cancelar,
+#vt-configuracoes.selecionado {
+  filter: drop-shadow(0 0 5px rgba(70, 215, 255, .85))
+          drop-shadow(0 0 11px rgba(70, 215, 255, .72));
+}
+#vt-mudo.falando::before,
+#vt-mic-aberto.aberto::before,
+#vertela[data-trabalhando="true"] #vt-cancelar::before,
+#vt-configuracoes.selecionado::before {
+  filter: brightness(1.65) saturate(1.25)
+          drop-shadow(0 0 5px rgba(100, 230, 255, .95));
+}
+/* O botão de parar usa o mesmo azul-ciano: sem alerta vermelho ou pulsação contínua. */
+#vertela[data-trabalhando="true"] #vt-cancelar {
+  color: #c5f7ff;
+  border-color: transparent;
+  animation: none;
+}
+#vt-botao.scan {
+  animation: vt-brilho-selecionado 1.5s ease-in-out both;
+}
+@keyframes vt-brilho-selecionado {
+  0%, 100% { filter: drop-shadow(0 0 5px rgba(70, 205, 255, .4)); opacity: .85; }
+  50% { filter: drop-shadow(0 0 10px rgba(100, 230, 255, .95))
+                  drop-shadow(0 0 17px rgba(70, 205, 255, .75)); opacity: 1; }
+}

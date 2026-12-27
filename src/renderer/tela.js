@@ -17,6 +17,7 @@
   let travaTimer = 0;
   let notaTimer = 0;
   let animTimer = 0;
+  let configTimer = 0;
 
   /* ---------------------------- legenda ---------------------------- */
   function dizer(texto, ms = 2000, erro = false) {
@@ -168,8 +169,13 @@
     micAberto.setAttribute('aria-label', micAberto.dataset.nome);
   });
   cancelar.addEventListener('click', () => { if (conectado()) api.interromper(); });
-  // O botão dedicado de configurações abre o mesmo menu do clique direito no orbe.
-  configuracoes.addEventListener('click', () => api.menu());
+  // O botão dedicado de configurações recebe um realce curto ao abrir o menu nativo.
+  configuracoes.addEventListener('click', () => {
+    clearTimeout(configTimer);
+    configuracoes.classList.add('selecionado');
+    configTimer = setTimeout(() => configuracoes.classList.remove('selecionado'), 1100);
+    api.menu();
+  });
 
   // Cancelar só fica ativo enquanto o Jarvis está executando uma tarefa no cérebro web.
   api.on('status', (v) => { cancelar.disabled = !v || v.status === 'off'; });

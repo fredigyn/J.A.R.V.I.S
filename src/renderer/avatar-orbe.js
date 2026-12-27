@@ -371,7 +371,7 @@
     if (m === 'normal' && fx.dis <= .02) { const [wx, wy] = orbCenter(); waves.push({ x: wx, y: wy, t0: tt }); if (waves.length > 4) waves.shift(); }
     setRun(true);
     if (m === 'normal') somIniciarOrb(); else somVoltar();                       // sons de iniciar / voltar
-    if (window.__paineisSet) window.__paineisSet(m === 'normal');                // painéis HUD acompanham o modo
+    if (window.__paineisSet) window.__paineisSet(m === 'normal'); // paineis acompanham o modo
     try { parent.postMessage({ __jarvis_orbmode: m }, '*'); } catch (e) {}
     if (window.__rostoModo) window.__rostoModo(m);                                // o rosto leve acompanha o modo (normal = rosto, repouso = bola)
   }
@@ -531,6 +531,14 @@
       running = false;
       return;
     }
+
+    // Quando o novo reator esta visivel, o canvas #c fica oculto (opacity:0); pula o desenho 2D pesado mantendo apenas estado e audio.
+    if (document.getElementById('reator-palco')?.classList.contains('visivel')) {
+      if (!frame.reatorLimpo) { ctx.globalCompositeOperation = 'source-over'; ctx.clearRect(0, 0, W, H); frame.reatorLimpo = true; }
+      if (running) { queued = true; rafId = requestAnimationFrame(frame); }
+      return;
+    }
+    frame.reatorLimpo = false;
 
     // --- olhar: sacadas rápidas, micro-tremor e piscadas ---
     const gdx = gaze.mx - cx, gdy = gaze.my - cy, gdist = Math.hypot(gdx, gdy);
@@ -921,6 +929,12 @@
   }, true));
 
   // 1 clique desmonta / recompõe o reator, em qualquer modo (o duplo clique continua só trocando o modo)
+  // Encaminha o bot�o direito deste iframe ao menu nativo do Jarvis.
+  document.addEventListener('contextmenu', e => {
+    e.preventDefault();
+    try { parent.postMessage({ __jarvis_menu: 1 }, '*'); } catch (err) {}
+  });
+
   let tReator = 0;
   cv.addEventListener('click', e => {
     spawnWave(e.clientX, e.clientY);
@@ -937,8 +951,8 @@
       const oc = orbCenter(); hit = window.__reatorDesmontado
         ? Math.abs(e.clientX - innerWidth / 2) < 560 && Math.abs(e.clientY - innerHeight / 2) < 400
         : Math.hypot(e.clientX - oc[0], e.clientY - oc[1]) < (curR()) * 1.2;
-      if (!hit) {   // cartoes clicaveis/arrastaveis do HUD (avatar-paineis.js)
-        hit = ['pn-cerebro', 'pn-cotacoes', 'pn-sistema', 'pn-temperatura', 'pn-nanobanana', 'cb-menu'].some(id => {
+      if (!hit) {   // paineis clicaveis e arrastaveis (avatar-paineis.js)
+        hit = ['pn-cerebro', 'pn-cotacoes', 'pn-sistema', 'pn-temperatura', 'pn-nanobanana', 'pn-cerebros', 'cb-menu', 'menu-paineis'].some(id => {
           const bp = document.getElementById(id);
           if (!bp || bp.hidden || bp.classList.contains('off') || !bp.getClientRects().length) return false;
           const r = bp.getBoundingClientRect();

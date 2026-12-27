@@ -1,13 +1,14 @@
-'use strict';
+﻿'use strict';
 const { contextBridge, ipcRenderer } = require('electron');
 
-const EVENTS = ['status', 'audio', 'interrupted', 'heard', 'turn-complete', 'working', 'mute', 'failure', 'config', 'orb-size', 'painel-fechar', 'painel-abrir', 'task-result', 'resultado-fechar', 'coberto', 'tela-inicio', 'tela-fim', 'cerebro-pedido', 'cerebro-cancelar', 'cerebro', 'cerebro-liberar', 'mic-open'];
+const EVENTS = ['status', 'audio', 'interrupted', 'heard', 'turn-complete', 'working', 'mute', 'failure', 'config', 'orb-size', 'painel-fechar', 'painel-abrir', 'task-result', 'resultado-fechar', 'coberto', 'tela-inicio', 'tela-fim', 'cerebro-pedido', 'cerebro-cancelar', 'cerebro', 'cerebro-liberar', 'mic-open', 'editor:toggle-panel'];
 
 contextBridge.exposeInMainWorld('jarvis', {
   config: () => ipcRenderer.invoke('orb:config'),
   setInteractive: (on) => ipcRenderer.send('orb:interactive', !!on),
   toggle: () => ipcRenderer.send('orb:toggle'),
   menu: () => ipcRenderer.send('orb:menu'),
+  hideAvatarEditor: () => ipcRenderer.send('editor:hide'),
   sendAudio: (base64) => ipcRenderer.send('voice:audio', String(base64)),
   micError: (message) => ipcRenderer.send('voice:mic-error', String(message)),
   navegadorEstado: (aberto) => ipcRenderer.send('navegador:estado', !!aberto),
