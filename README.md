@@ -1,4 +1,4 @@
-<p align="center">
+﻿<p align="center">
   <img src="docs/logo.png" alt="Logo do Jarvis Híbrido" width="180">
 </p>
 
@@ -57,7 +57,7 @@ Tudo com **modelos e ferramentas gratuitas**: sem API paga, sem servidor própri
 
 <p align="center">
   <a href="https://www.youtube.com/watch?v=sjdz6Nztrhg">
-    <img src="docs/video-apresentacao.jpg" alt="Capa do vídeo de apresentação do Jarvis Híbrido — Jarvis 100% grátis executando tarefas no PC; clique para assistir no YouTube" width="100%">
+    <img src="docs/video-apresentacao-play.jpg" alt="Capa do vídeo de apresentação do Jarvis Híbrido — Jarvis 100% grátis executando tarefas no PC; clique para assistir no YouTube" width="100%">
   </a>
   <br>
   <sub><strong>▶️ Vídeo de apresentação do Jarvis Híbrido (2:25):</strong> clique na capa para assistir no YouTube.</sub>
