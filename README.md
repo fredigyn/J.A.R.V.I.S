@@ -58,7 +58,7 @@ Tudo com **modelos e ferramentas gratuitas**: sem API paga, sem servidor própri
 https://github.com/user-attachments/assets/578acefe-1a14-41b6-9abc-ad85eee992cb
 
 <p align="center">
-  <sub><strong>Vídeo do Jarvis Híbrido.</strong> Clique no <strong>play</strong> para assistir aqui mesmo, sem sair do GitHub. Se preferir, <a href="https://www.youtube.com/watch?v=nivIeJSlUps&t=6s"><strong>assista no YouTube</strong></a>.</sub>
+  <sub><strong>Vídeo do Jarvis Híbrido.</strong> Clique no <strong>play</strong> para assistir aqui mesmo, sem sair do GitHub. Se preferir, <a href="https://www.youtube.com/watch?v=sjdz6Nztrhg"><strong>assista no YouTube</strong></a>.</sub>
 </p>
 
 <p align="center">
@@ -68,7 +68,7 @@ https://github.com/user-attachments/assets/578acefe-1a14-41b6-9abc-ad85eee992cb
 </p>
 
 <p align="center">
-  ▶️ <a href="https://www.youtube.com/watch?v=nivIeJSlUps&t=6s"><strong>Assistir ao vídeo no YouTube</strong></a>
+  ▶️ <a href="https://www.youtube.com/watch?v=sjdz6Nztrhg"><strong>Assistir ao vídeo no YouTube</strong></a>
   <br>
   <sub>No vídeo, o papel de parede é apenas o cenário (o portal JARVIS). O aplicativo é o <strong>avatar flutuante</strong> por cima do desktop: o reator J.A.R.V.I.S. em camadas aparece no centro, os painéis do HUD ficam em volta e o Jarvis conversa e executa os pedidos por voz.</sub>
 </p>
