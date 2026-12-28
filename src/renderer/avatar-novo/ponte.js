@@ -13,11 +13,11 @@
     const forca = ONDA;
     const tempo = { duration: (ONDA.length - 1) * 50, easing: 'linear' };
     document.querySelectorAll('.reactor-layer .layer-scale-wrap').forEach(el => el.animate(
-      forca.map(f => ({ filter: `brightness(${(1 + 1.4 * f).toFixed(2)}) saturate(${(1 + 0.7 * f).toFixed(2)})` })), tempo));
+      forca.map(f => ({ filter: `brightness(${(1 + 0.56 * f).toFixed(2)}) saturate(${(1 + 0.7 * f).toFixed(2)})` })), tempo));
     const luz = document.createElement('div');
     luz.style.cssText = 'position:fixed;left:50%;top:50%;width:520px;height:520px;margin:-260px 0 0 -260px;border-radius:50%;pointer-events:none;z-index:9999;mix-blend-mode:screen;background:radial-gradient(circle,rgba(235,253,255,.95) 0%,rgba(94,220,255,.7) 28%,rgba(56,189,248,.35) 55%,rgba(56,189,248,0) 72%)';
     document.body.appendChild(luz);
-    luz.animate(forca.map(f => ({ opacity: +f.toFixed(3), transform: `scale(${(0.9 + 0.1 * f).toFixed(3)})` })), tempo).onfinish = () => luz.remove();
+    luz.animate(forca.map(f => ({ opacity: +(f * 0.65).toFixed(3), transform: `scale(${(0.9 + 0.1 * f).toFixed(3)})` })), tempo).onfinish = () => luz.remove();
   }
   // Transicao para o modo trabalhando: vermelho se propaga na ordem inversa da inicializacao.
   let ignicaoTimers = [], ignicaoAnims = [], ignicaoToken = 0;
