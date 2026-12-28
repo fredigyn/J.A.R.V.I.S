@@ -6,6 +6,10 @@
   let padrao = '';
 
   function contar() {
+    // A caixa cresce junto com o texto, para a personalidade inteira ficar visivel.
+    const caixa = field('personalidade');
+    caixa.style.height = 'auto';
+    caixa.style.height = (caixa.scrollHeight + 2) + 'px';
     const n = field('personalidade').value.length;
     document.getElementById('count').textContent = `${n} caracteres` + (n > 8000 ? ' — passou do limite (8000), o final será cortado' : '');
   }
@@ -41,7 +45,7 @@
   async function load() {
     const data = await window.settings.get();
     const voiceList = document.getElementById('voiceList');
-    if (!voiceList.options.length) for (const v of data.voices) voiceList.add(new Option(`${v.label} - ${v.tone}`, v.id));
+    if (!voiceList.options.length) for (const v of data.voices) voiceList.appendChild(new Option(`${v.label} - ${v.tone}`, v.id));
     for (const key of ['voiceMode', 'voiceServer', 'voiceName', 'model', 'serverUrl', 'workdir', 'orbSize', 'fishVoiceId', 'elevenLabsVoiceId']) field(key).value = data[key] || '';
     field('alwaysOnTop').checked = data.alwaysOnTop;
     field('startWithWindows').checked = data.startWithWindows;

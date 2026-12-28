@@ -1,4 +1,4 @@
-﻿(() => {
+(() => {
 'use strict';
 let trabalhando = false, extLvl = 0, extT = -1e9, janelaCoberta = false;
 // ---------- MODO TRABALHANDO: olhos vermelhos que se intensificam + partÃ­culas 20% mais rÃ¡pidas + som ----------
@@ -93,7 +93,7 @@ function desenharSintetizador(agora, dt){
   const esc = sintEscMenu, Rbase = gm.R/esc;
   const folga = Rbase*1.04 + SINT_DESCE, livre = innerHeight - 100 - (innerHeight/2 + folga);   // 100 px: faixa dos botoes
   const alt = Math.max(50, Math.min(Rbase*0.95, livre/(0.62*SINT_ESC*SINT_TAMANHO_EXTRA)));
-  const topoY = gm.cy + (folga + screen.width/34)*esc;   // +1 cm para baixo (tela de 34 cm de largura)
+  const topoY = gm.cy + 0.18*Math.min(innerWidth, innerHeight)*esc + screen.width/17 + 19;   // logo abaixo da borda do reator (+0,5 cm)
   const escTam = esc*1.15;   // +15% na largura e na altura
   const W = Math.round(alt*1.8*SINT_ESC*SINT_TAMANHO_EXTRA) + 38 - SINT_MENOS_LARGURA, H = Math.round(alt*0.62*SINT_ESC*SINT_TAMANHO_EXTRA);   // +38 px de largura (1 cm)
   const dpr = Math.min(1.5, window.devicePixelRatio || 1);

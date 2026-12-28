@@ -55,7 +55,7 @@ Na leitura direta da resposta do cérebro web, o Jarvis também remove linhas cu
 - **Pasta de trabalho:** em **Configurações → OpenCode**, o campo **Pasta de trabalho das tarefas** (com o botão **Escolher…**) define onde o OpenCode trabalha; vazio usa a pasta do usuário. Trocar a pasta ou o servidor faz o Jarvis criar uma sessão nova.
 - **Permissões:** se o OpenCode pedir permissão para uma ação que não libera sozinho, aparece uma caixa com **Negar** (padrão) e **Permitir uma vez**.
 - **Cancelar:** o botão de cancelar ou `Esc` interrompe o turno no OpenCode de verdade.
-- **Painel de resultado:** quando a tarefa do OpenCode termina, o resultado continua sendo exibido pela janela de resultado do app; o antigo cartão Cérebro do HUD não existe mais e não é usado para reabrir resultados.
+- **Painel de resultado:** quando a tarefa do OpenCode termina, o resultado aparece no painel do app (pedido, resposta e arquivos alterados). Com o OpenCode ativo, o segundo clique no painel do cérebro (horizontal ou vertical) reabre esse resultado fixo na tela, sem contagem. Se ainda não houve tarefa desde que o Jarvis abriu, o painel mostra a última conversa salva no OpenCode (da sessão que o Jarvis está usando ou, se ela não tiver resposta, da sessão usada mais recentemente), com o nome da sessão e a data. Sem conversa ou com o OpenCode fechado, o próprio painel explica o que fazer.
 - **Requisito:** ter o OpenCode Desktop instalado (com o modelo, ex.: DeepSeek, configurado). Se o servidor não estiver no ar, o Jarvis tenta iniciá-lo pelo CLI do OpenCode. O endereço e a senha do servidor ficam em **Configurações → OpenCode** e podem ser conferidos no botão **Testar OpenCode**.
 
 ## Desktop Commander
@@ -111,7 +111,7 @@ O botão de cancelar interrompe a espera do Jarvis pela resposta do cérebro (p�
 - `src/main/atalho-gravacao.ps1` - script que envia as teclas Win+Shift+R
 - `src/main/vigia-janela.js` — vigia que detecta o orbe coberto por outra janela (usa `janela-frente.ps1`)
 - `src/main/cerebros.js` — lista única dos 6 cérebros web, o local `opencode` e o `gemini` (imagens) e suas partições persistentes
-- `src/main/opencode.js` — cliente do servidor local do OpenCode (descoberta, API v2/v1, sessões, pedido, permissões, cancelamento e diff)
+- `src/main/opencode.js` — cliente do servidor local do OpenCode (descoberta, API v2/v1, sessões, última conversa salva, pedido, permissões, cancelamento e diff)
 - `src/main/cerebro-opencode.js` — ponte do cérebro local: reaproveita a sessão "Jarvis", fila de um pedido por vez, permissões e cancelamento
 - `src/main/settings.js` — leitura/gravação de configurações e segredos cifrados (DPAPI)
 - `src/main/gemini.js` — sessão Gemini Live por WebSocket
@@ -124,8 +124,8 @@ O botão de cancelar interrompe a espera do Jarvis pela resposta do cérebro (p�
 
 ### Interface (`src/renderer/`) — tudo offline/local
 - `orb.html` / `orb.js` / `orb.css` — janela principal, WebAudio/microfone e Worklet (`pcm-worklet.js`)
-- `navegador.js` / `navegador.css` (dentro de `orb.html`) — automação e gestão Zero-RAM dos 6 cérebros web; o painel HUD do cérebro foi retirado, mas a navegação interna continua acessível pelo menu do orbe
-- `painel.js` / `painel.css` - painel de resultado do cérebro OpenCode local (markdown simples, arquivos alterados, cópia, links; 12 s na exibição automática e fixo quando reaberto pelo HUD)
+- `navegador.js` / `navegador.css` (dentro de `orb.html`) — automação e gestão Zero-RAM dos 6 cérebros web; com o cérebro web ativo, o painel HUD do cérebro (clique no painel horizontal ou no vertical) abre o navegador interno, que também continua acessível pelo menu do orbe
+- `painel.js` / `painel.css` - painel de resultado do cérebro OpenCode local (markdown simples, arquivos alterados, cópia, links; 12 s na exibição automática e fixo quando reaberto pelo HUD; aceita `tag` e `info` opcionais para mostrar a última conversa salva)
 - `avatar-rosto.html` — página que conecta os módulos visuais:
   - `avatar-rosto.css` — estilos do Orb e do reator e dos painéis HUD
   - `sons.js` e `avatar-orbe.js` — sons, animação e estados do Orb
@@ -149,7 +149,7 @@ O botão de cancelar interrompe a espera do Jarvis pela resposta do cérebro (p�
 
 ### Testes
 - `test/run.js` — testes principais (descoberta, settings/segredos, Fish Audio, ElevenLabs, sessões, delegate/permissão, retomada)
-- `test/cerebro-opencode.test.js` — cérebro local do OpenCode: lista/seleção, sessão nova/reaproveitada, permissão, diff, cancelamento e nova sessão manual
+- `test/cerebro-opencode.test.js` — cérebro local do OpenCode: lista/seleção, sessão nova/reaproveitada, permissão, diff, cancelamento, nova sessão manual e última conversa salva (sessão do Jarvis, reserva na mais recente, sem resposta e API v1)
 - `test/pedido-imagem.test.js` — reconhecimento de pedidos de imagem (Nano Banana)
 - `test/modo-imagem.test.js` — fluxo do modo imagem (Gemini no painel, volta ao cérebro anterior)
 - `test/voz-clonada.test.js` — fila, limpeza e streaming da voz clonada

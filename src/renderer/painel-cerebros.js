@@ -22,7 +22,7 @@
     if (!b) return;
     if (b.dataset.id === 'gemini') enviar({ __jarvis_nanobanana: 1 });   // o login bloqueia aqui dentro: abre por fora
     else if (b.classList.contains('pc-ram')) enviar({ __jarvis_cerebro_liberar: 1 });
-    else if (b.classList.contains('sel')) enviar({ __jarvis_abrir_cerebro: 1 });   // 2o clique no ativo abre o navegador
+    else if (b.classList.contains('sel')) enviar({ __jarvis_abrir_cerebro: 1 });   // 2o clique no ativo abre o painel do cérebro (navegador ou OpenCode)
     else enviar({ __jarvis_cerebro_escolher: b.dataset.id });
   });
   addEventListener('message', e => {

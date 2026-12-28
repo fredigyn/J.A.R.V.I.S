@@ -19,7 +19,7 @@ async function main() {
   console.log('ok  cérebro OpenCode na lista e seleção');
 
   const seen = { createBodies: [], prompts: [], replies: [], aborts: [], diffs: 0 };
-  const state = { messages: [], pendentes: new Map(), seq: 0, msgSeq: 0, hang: false };
+  const state = { messages: [], sessions: [], porSessao: null, pendentes: new Map(), seq: 0, msgSeq: 0, hang: false };
 
   const server = http.createServer((req, res) => {
     const auth = 'Basic ' + Buffer.from('opencode:segredo').toString('base64');
@@ -33,6 +33,7 @@ async function main() {
 
       if (pathname === '/api/info' && req.method === 'GET') return send({ version: '2.0.0' });
       if (pathname === '/api/session/active' && req.method === 'GET') return send({ data: [] });
+      if (pathname === '/api/session' && req.method === 'GET') return send({ data: state.sessions });
       if (pathname === '/api/session' && req.method === 'POST') {
         seen.createBodies.push(json);
         return send({ data: { id: 'ses_nova' } });
@@ -45,6 +46,7 @@ async function main() {
 
       if (action === 'message' && req.method === 'GET') {
         if (sessionId === 'ses_velha') return send({ error: 'sessao expirada' }, 404);
+        if (state.porSessao && sessionId in state.porSessao) return send({ data: state.porSessao[sessionId] });
         return send({ data: state.messages });
       }
       if (action === 'prompt' && req.method === 'POST') {
@@ -145,9 +147,88 @@ async function main() {
     assert.strictEqual(store.get('sessionId'), 'ses_nova');
     assert.strictEqual(seen.createBodies.length, 2);
     console.log('ok  OpenCode: nova sessão manual');
+
+    // 5) Painel antes de qualquer tarefa: lê a última conversa da sessão do Jarvis (ignora raciocínio e pega o pedido certo).
+    state.sessions = [
+      { id: 'ses_recente', title: 'Conversa recente do OpenCode', time: { updated: 9000 } },
+      { id: 'ses_vazia', title: 'Sem resposta', time: { updated: 8000 } },
+      { id: 'ses_jarvis', title: 'Sessão do Jarvis', time: { updated: 5000 } }
+    ];
+    state.porSessao = {
+      ses_jarvis: [
+        { id: 'a2', type: 'assistant', time: { created: 4200 }, content: [{ type: 'reasoning', text: 'raciocínio interno' }, { type: 'text', text: 'Resposta da sessão do Jarvis' }] },
+        { id: 'u2', type: 'user', time: { created: 4000 }, text: 'Pergunta da sessão do Jarvis' },
+        { id: 'a1', type: 'assistant', time: { created: 2200 }, content: [{ type: 'text', text: 'Resposta antiga' }] },
+        { id: 'u1', type: 'user', time: { created: 2000 }, text: 'Pergunta antiga' }
+      ],
+      ses_recente: [
+        { id: 'r1', type: 'assistant', time: { created: 9100 }, content: [{ type: 'text', text: 'Resposta mais recente do OpenCode' }] },
+        { id: 'r0', type: 'user', time: { created: 9000 }, text: 'Pergunta mais recente do OpenCode' }
+      ],
+      ses_vazia: [
+        { id: 'v0', type: 'user', time: { created: 8000 }, text: 'Pergunta sem resposta' }
+      ]
+    };
+    store.set({ sessionId: 'ses_jarvis' });
+    let conv = await cerebro.conversaAnterior();
+    assert.strictEqual(conv.sessionId, 'ses_jarvis');
+    assert.strictEqual(conv.task, 'Pergunta da sessão do Jarvis');
+    assert.strictEqual(conv.text, 'Resposta da sessão do Jarvis');
+    assert.strictEqual(conv.sessionTitle, 'Sessão do Jarvis');
+    console.log('ok  OpenCode: última conversa da sessão do Jarvis');
+
+    // 6) Sessão do Jarvis sem resposta (ou expirada) cai na sessão usada mais recentemente no OpenCode.
+    store.set({ sessionId: 'ses_vazia' });
+    conv = await cerebro.conversaAnterior();
+    assert.strictEqual(conv.sessionId, 'ses_recente');
+    assert.strictEqual(conv.task, 'Pergunta mais recente do OpenCode');
+    assert.strictEqual(conv.text, 'Resposta mais recente do OpenCode');
+    assert.strictEqual(conv.sessionTitle, 'Conversa recente do OpenCode');
+    store.set({ sessionId: 'ses_velha' });
+    conv = await cerebro.conversaAnterior();
+    assert.strictEqual(conv.sessionId, 'ses_recente');
+    console.log('ok  OpenCode: última conversa cai na sessão mais recente');
+
+    // 7) Sem nenhuma conversa com resposta em texto, devolve null (o painel mostra o aviso de "sem conversa").
+    state.porSessao = { ses_vazia: [{ id: 'v0', type: 'user', text: 'Pergunta sem resposta' }] };
+    state.sessions = [{ id: 'ses_vazia', title: 'Sem resposta', time: { updated: 100 } }];
+    store.set({ sessionId: 'ses_vazia' });
+    conv = await cerebro.conversaAnterior();
+    assert.strictEqual(conv, null);
+    console.log('ok  OpenCode: sem conversa salva devolve null');
   } finally {
     server.close();
     fs.rmSync(tmp, { recursive: true, force: true });
+  }
+
+  // 8) API v1: a última conversa também é lida (pedido + texto, sem partes de raciocínio).
+  const v1 = http.createServer((req, res) => {
+    const send = (value, code = 200) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(value)); };
+    const pathname = new URL(req.url, 'http://x').pathname;
+    if (pathname === '/global/health') return send({ healthy: true });
+    if (pathname === '/session' && req.method === 'GET') return send([{ id: 'ses_v1', title: 'Sessão v1', time: { updated: 10 } }]);
+    if (pathname === '/session/ses_v1/message' && req.method === 'GET') return send([
+      { info: { id: 'm1', role: 'user', time: { created: 1 } }, parts: [{ type: 'text', text: 'Pergunta v1' }] },
+      { info: { id: 'm2', role: 'assistant', time: { created: 2 } }, parts: [{ type: 'reasoning', text: 'segredo' }, { type: 'text', text: 'Resposta v1' }] }
+    ]);
+    return send({ error: 'nao existe' }, 404);
+  });
+  await new Promise((r) => v1.listen(0, '127.0.0.1', r));
+  const tmp1 = fs.mkdtempSync(path.join(os.tmpdir(), 'jarvis-opencode-v1-'));
+  try {
+    const store1 = createStore(path.join(tmp1, 'settings.json'));
+    store1.set({ sessionId: 'ses_v1' });
+    const oc1 = new OpenCode(() => ({ url: `http://127.0.0.1:${v1.address().port}`, password: '' }));
+    const cerebro1 = criarCerebroOpenCode({ opencode: oc1, store: store1, askPermission: async () => 'reject', log: () => {} });
+    const conv1 = await cerebro1.conversaAnterior();
+    assert.strictEqual(conv1.sessionId, 'ses_v1');
+    assert.strictEqual(conv1.sessionTitle, 'Sessão v1');
+    assert.strictEqual(conv1.task, 'Pergunta v1');
+    assert.strictEqual(conv1.text, 'Resposta v1');
+    console.log('ok  OpenCode v1: última conversa lida');
+  } finally {
+    v1.close();
+    fs.rmSync(tmp1, { recursive: true, force: true });
   }
   console.log('\nTodos os testes do cérebro OpenCode passaram.');
 }

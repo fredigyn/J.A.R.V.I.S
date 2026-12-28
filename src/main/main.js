@@ -140,6 +140,7 @@ function navegadorEstado(aberto) {
 // Painel de resultado do cérebro OpenCode local (fica aberto por 12 s e fecha sozinho ou com clique/Esc).
 let resultadoAberto = false;
 let ultimoResultadoOpenCode = null; // guardado para reabrir pelo clique no painel do cérebro no HUD
+let recuperandoConversaOpenCode = null; // evita buscar duas vezes se o painel for clicado enquanto carrega
 function resultadoEstado(aberto) {
   aberto = !!aberto;
   if (aberto === resultadoAberto) return;
@@ -257,6 +258,10 @@ function createOrb() {
   applyOnTop();
   orb.setIgnoreMouseEvents(true, { forward: true });
   orb.once('ready-to-show', () => { orb.show(); vigia.vigiar(); });
+  orb.webContents.on('did-finish-load', () => {
+    const fora = store.get('paineisOcultos') || [];
+    for (const f of orb.webContents.mainFrame.framesInSubtree) f.executeJavaScript(`window.__paineisOcultar && window.__paineisOcultar(${JSON.stringify(fora)})`).catch(() => {});
+  });
   // Sempre que aparece ou ganha foco, o Windows levanta a janela: devolve para o fundo (menos com o painel do navegador aberto).
   orb.on('show', manterNoFundo);
   orb.on('focus', manterNoFundo);
@@ -408,6 +413,45 @@ function mostrarPainelResultado(dados, semTimer = false) {
   if (pedidosImagem.size) return; // não derruba uma imagem sendo criada; o resultado segue no HUD
   if (navegadorAberto) toOrb('painel-fechar');
   toOrb('task-result', semTimer ? { ...dados, semTimer: true } : dados);
+}
+
+// Data e hora curtas em pt-BR para a linha de origem do painel (ex.: "27/12/2026, 17:19").
+function dataHoraCurta(ms) {
+  if (!ms) return '';
+  try { return new Date(ms).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }); }
+  catch { return ''; }
+}
+
+// Painel do OpenCode quando ainda não há resultado de tarefa nesta execução do Jarvis:
+// mostra a última conversa salva (da sessão que o Jarvis usa ou, se ela não tiver, da mais recente do OpenCode).
+// Nunca rejeita: sem servidor ou sem conversa, devolve um painel explicando o motivo.
+async function painelUltimaConversaOpenCode() {
+  let conv;
+  const busca = cerebroOpencode.conversaAnterior();
+  busca.catch(() => {}); // se o tempo limite vencer antes, o erro tardio não fica sem tratamento
+  try { conv = await withTimeout(busca, 3000); }
+  catch (err) {
+    log('opencode painel: indisponível', err.message);
+    return {
+      tag: 'OPENCODE', task: 'OpenCode indisponível',
+      text: 'Não consegui falar com o OpenCode agora.\n\nAbra o OpenCode Desktop e clique de novo no painel do cérebro.'
+    };
+  }
+  if (!conv) {
+    return {
+      tag: 'OPENCODE', task: 'Sem conversa ainda',
+      text: 'Ainda não há conversa no OpenCode.\n\nPeça uma tarefa ao Jarvis e a resposta aparece aqui.'
+    };
+  }
+  const arquivos = await withTimeout(opencode.diff(conv.sessionId), 1500).catch(() => []);
+  const quando = dataHoraCurta(conv.updated);
+  return {
+    tag: 'ÚLTIMA CONVERSA',
+    task: conv.task || conv.sessionTitle || 'Conversa anterior do OpenCode',
+    info: [conv.sessionTitle, quando ? 'última resposta em ' + quando : ''].filter(Boolean).join(' · '),
+    text: conv.text,
+    files: Array.isArray(arquivos) ? arquivos : []
+  };
 }
 
 async function delegate(call, tarefaPronta) {
@@ -638,11 +682,25 @@ function registerIpc() {
   onOrb('voz:interromper', interromperTudo);
   ipcMain.handle('orb:config', (e) => from(orb, e)
     ? { micDeviceId: store.get('micDeviceId'), orbSize: Number(store.get('orbSize')) || 5, status: live.status, muted, working: running > 0, cerebro: resolverCerebro(store.get('cerebro')), cerebros: CEREBROS } : null);
-  // Clique no painel do cérebro no HUD com o OpenCode ativo: reabre o painel de resultado da última tarefa.
-  ipcMain.handle('resultado:abrir', (e) => {
+  // Clique no painel do cérebro no HUD com o OpenCode ativo: reabre o resultado da última tarefa ou,
+  // se ainda não houve tarefa nesta execução do Jarvis, mostra a última conversa salva no OpenCode.
+  ipcMain.handle('resultado:abrir', async (e) => {
     if (!from(orb, e)) return false;
-    if (resolverCerebro(store.get('cerebro')) !== 'opencode' || !ultimoResultadoOpenCode) return false;
-    mostrarPainelResultado(ultimoResultadoOpenCode, true);
+    if (resolverCerebro(store.get('cerebro')) !== 'opencode') return false;
+    if (ultimoResultadoOpenCode) {
+      mostrarPainelResultado(ultimoResultadoOpenCode, true);
+      return true;
+    }
+    if (!recuperandoConversaOpenCode) {
+      recuperandoConversaOpenCode = painelUltimaConversaOpenCode()
+        .catch((err) => {
+          log('opencode painel', err.stack || err.message);
+          return { tag: 'OPENCODE', task: 'OpenCode', text: 'Não consegui abrir a última conversa do OpenCode agora.\n\nTente de novo em instantes.' };
+        })
+        .finally(() => { recuperandoConversaOpenCode = null; });
+    }
+    const dados = await recuperandoConversaOpenCode;
+    mostrarPainelResultado(dados, true);
     return true;
   });
 

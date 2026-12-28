@@ -89,7 +89,7 @@
   let aviso = ''; let timerAviso = 0;
   function atualizarCerebro() {
     const site = SITES[cerebro] || SITES.claude;
-    const dica = aviso || (site.local ? 'Clique para ver o último resultado' : site.tipo === 'gemini' ? 'Clique para criar imagem' : 'Clique para abrir o navegador');
+    const dica = aviso || (site.local ? 'Clique para ver a última conversa' : site.tipo === 'gemini' ? 'Clique para criar imagem' : 'Clique para abrir o navegador');
     try {
       avatar.contentWindow.postMessage({ __jarvis_cerebro: 1, id: cerebro, tag: site.tag, tipo: site.tipo, local: !!site.local, trabalhando, dica }, '*');
     } catch {}
@@ -879,7 +879,7 @@
     }, 320);
   }
   // Clique no painel do cérebro do HUD (avatar-paineis.js): no cérebro web abre o painel do navegador;
-  // no OpenCode local, reabre o painel de resultado da última tarefa (se ainda não há resultado, aviso curto).
+  // no OpenCode local, mostra o último resultado ou, se ainda não houve tarefa, a última conversa salva no OpenCode.
   function avisarCerebro(texto) {
     aviso = texto;
     clearTimeout(timerAviso); atualizarCerebro();
@@ -889,8 +889,8 @@
     const site = SITES[cerebro] || SITES.claude;
     if (site.local) {
       api.abrirResultado().then((ok) => {
-        if (!ok) avisarCerebro('Ainda não há resultado do OpenCode.');
-      }).catch(() => avisarCerebro('Ainda não há resultado do OpenCode.'));
+        if (!ok) avisarCerebro('Não consegui abrir o painel do OpenCode.');
+      }).catch(() => avisarCerebro('Não consegui abrir o painel do OpenCode.'));
       return;
     }
     abrir();

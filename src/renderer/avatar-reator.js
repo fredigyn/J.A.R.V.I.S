@@ -14,7 +14,7 @@
     if (e.source === parent && d && d.__jarvis === 1 && d.cmd === 'state') { estadoJarvis = d.v || 'idle'; }
     if (e.source === parent && d && d.__jarvis === 1 && d.cmd === 'level') { falaNivel = +d.v || 0; falaEm = performance.now(); }
     if (e.source === parent && d && d.__jarvis === 1 && d.cmd === 'listenLevel') { mic = +d.v || 0; micEm = performance.now(); }
-    if (e.source === parent && d && d.__jarvis === 1 && d.cmd === 'reatorToggleExplode') { reatorExplodido = !reatorExplodido; try { quadro.contentWindow.postMessage({ __reator: 1, cmd: 'toggleExplode' }, '*'); } catch (err) {} }
+    if (e.source === parent && d && d.__jarvis === 1 && d.cmd === 'reatorToggleExplode') { alternar(); }
   });
   // ---- Brilho do reator pulsando junto com os sons de iniciar / voltar ao repouso ----
   const tx = { ativo: false, tipo: '', inicio: 0, ultimo: 0, env: 0, comecou: false, ultimoEnvio: 0, tempo: 0, bandas: [0, 0, 0] };
@@ -88,23 +88,18 @@
     txEnviar(agora);
   }
 
-  let montandoEm = -1e9;
-  const alternar = () => { reatorExplodido = !reatorExplodido; if (!reatorExplodido) montandoEm = performance.now(); window.__reatorDesmontado = reatorExplodido; try { quadro.contentWindow.postMessage({ __reator: 1, cmd: 'toggleExplode' }, '*'); } catch (err) {} };
+  const alternar = () => { reatorExplodido = !reatorExplodido; window.__reatorDesmontado = reatorExplodido; try { quadro.contentWindow.postMessage({ __reator: 1, cmd: 'toggleExplode' }, '*'); } catch (err) {} };
   window.__reatorAlternar = alternar;
+  let ultX = NaN, ultY = NaN, ultS = NaN;
   function seguir() {
     const g = window.__orb && window.__orb.geom();
-    if (reatorExplodido) {   // desmontado: mesma animação, reduzida para caber na tela
-      const s = 0.62;   // tamanho do reator desmontado (1 = original)
-      const w = innerWidth / s, h = innerHeight / s;
-      Object.assign(quadro.style, { left: ((innerWidth - w) / 2) + 'px', top: ((innerHeight - h) / 2) + 'px', width: w + 'px', height: h + 'px', transform: 'scale(' + s + ')' });
-    } else if (g) {
-      const lado = 0.54 * Math.min(innerWidth, innerHeight) * escalaMenu;
-      // montando: 1º as peças se juntam no centro (700 ms), 2º o reator desliza de volta ao lugar (500 ms)
-      const dt = performance.now() - montandoEm;
-      if (dt >= 1050) {
-        const k = 1;   // juntas as peças, volta ao lugar de uma vez (inverso da desmontagem)
-        const x = innerWidth / 2 + (g.cx - innerWidth / 2) * k, y = innerHeight / 2 + (g.cy - innerHeight / 2) * k;
-        Object.assign(quadro.style, { left: (x - 800) + 'px', top: (y - 480) + 'px', width: '', height: '', transform: 'scale(' + (0.62 + (lado / 660 - 0.62) * k) + ')' });
+    const lado = 0.54 * Math.min(innerWidth, innerHeight) * escalaMenu;
+    if (g) {
+      // monta e desmonta no mesmo lugar e no mesmo tamanho, sem deslizar
+      const x = +(g.cx - 800).toFixed(1), y = +(g.cy - 480).toFixed(1), s = +(lado / 660).toFixed(4);
+      if (x !== ultX || y !== ultY || s !== ultS) {
+        ultX = x; ultY = y; ultS = s;
+        Object.assign(quadro.style, { left: x + 'px', top: y + 'px', width: '', height: '', transform: 'scale(' + s + ')' });
       }
     }
     txAmostrar(performance.now());

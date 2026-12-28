@@ -162,8 +162,8 @@ class OpenCode {
     return request(server, method, route, body, timeout);
   }
 
-  async listSessions() {
-    const { api } = await this.connect();
+  async listSessions({ allowStart = true } = {}) {
+    const { api } = await this.connect({ allowStart });
     const body = await this.call('GET', api === 2 ? '/api/session?limit=30&order=desc' : '/session');
     const list = Array.isArray(body) ? body : (body && body.data) || [];
     return list
@@ -171,6 +171,47 @@ class OpenCode {
       .map((s) => ({ id: s.id, title: s.title || s.id, updated: (s.time && (s.time.updated || s.time.created)) || 0 }))
       .sort((a, b) => b.updated - a.updated)
       .slice(0, 20);
+  }
+
+  /**
+   * Última resposta em texto de uma sessão e o pedido que a originou (para reabrir o painel do cérebro
+   * antes de qualquer tarefa nesta execução do Jarvis). Não inicia o servidor sozinho; devolve null
+   * quando a sessão ainda não tem nenhuma resposta em texto.
+   */
+  async ultimaConversa(sessionId, timeout = 5000) {
+    const { api } = await this.connect({ allowStart: false });
+    const id = encodeURIComponent(sessionId);
+    let lista;
+    if (api === 1) {
+      // v1: [{ info: { role, time }, parts: [{ type: 'text', text }] }]
+      const bruto = await this.call('GET', `/session/${id}/message`, null, timeout);
+      lista = (Array.isArray(bruto) ? bruto : []).map((m) => ({
+        tipo: m && m.info && m.info.role,
+        criada: m && m.info && m.info.time && (m.info.time.created || m.info.time.completed),
+        texto: textoDePartes(m && m.parts)
+      }));
+    } else {
+      // v2: [{ type, time: { created }, text }] para o usuário e [{ type: 'assistant', content: [...] }] para a resposta.
+      const corpo = await this.call('GET', `/api/session/${id}/message?limit=100&order=desc`, null, timeout);
+      lista = ((corpo && corpo.data) || []).map((m) => ({
+        tipo: m && m.type,
+        criada: m && m.time && (m.time.created || m.time.completed),
+        texto: m && m.type === 'user'
+          ? textoDePartes(m.content, m.text)
+          : textoDePartes(m && (m.content || m.parts))
+      }));
+    }
+    lista = emOrdemCronologica(lista);
+    let pos = -1;
+    for (let i = lista.length - 1; i >= 0; i--) {
+      if (lista[i].tipo === 'assistant' && lista[i].texto) { pos = i; break; }
+    }
+    if (pos < 0) return null;
+    let task = '';
+    for (let i = pos - 1; i >= 0; i--) {
+      if (lista[i].tipo === 'user' && lista[i].texto) { task = lista[i].texto; break; }
+    }
+    return { sessionId, task: task.slice(0, 300), text: lista[pos].texto.slice(0, 6000), updated: lista[pos].criada || 0 };
   }
 
   async createSession(directory, title = 'Jarvis') {
@@ -334,7 +375,20 @@ class OpenCode {
 }
 
 function textOf(parts) {
-  return parts.filter((p) => p.type === 'text' && p.text).map((p) => p.text).join('\n').trim();
+  return (Array.isArray(parts) ? parts : []).filter((p) => p && p.type === 'text' && p.text).map((p) => p.text).join('\n').trim();
+}
+
+function textoDePartes(partes, alternativo = '') {
+  return textOf(partes) || (typeof alternativo === 'string' ? alternativo.trim() : '');
+}
+
+// Deixa as mensagens na ordem cronológica (mais antiga primeiro), aceitando tantos lotes v1 quanto v2.
+function emOrdemCronologica(lista) {
+  if (lista.length < 2) return lista;
+  if (lista.every((m) => typeof m.criada === 'number' && m.criada > 0)) return lista.slice().sort((a, b) => a.criada - b.criada);
+  const primeiro = (lista.find((m) => m.criada) || {}).criada || 0;
+  const ultimo = (lista.slice().reverse().find((m) => m.criada) || {}).criada || 0;
+  return primeiro > ultimo ? lista.slice().reverse() : lista;
 }
 
 module.exports = { OpenCode, candidates, dirs, request, findCli, probe, authHeaders, serverKey, sessionUrl };

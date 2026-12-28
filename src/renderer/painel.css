@@ -119,6 +119,17 @@
   color: var(--cy);
   opacity: 0.85;
 }
+/* Linha de origem (sessão e data) quando o painel mostra uma conversa anterior do OpenCode. */
+.p-info {
+  margin: -4px 0 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12.5px;
+  letter-spacing: 0.02em;
+  color: #6f8593;
+}
+.p-info[hidden] { display: none; }
 
 .p-corpo {
   flex: 1;

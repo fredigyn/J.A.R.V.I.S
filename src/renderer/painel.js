@@ -12,7 +12,7 @@
   const painel = $('painel');
   const avatar = $('avatar');
   if (!api || !painel || !avatar) return;
-  const el = { tarefa: $('p-tarefa'), seg: $('p-seg'), corpo: $('p-corpo'), arquivos: $('p-arquivos'), barra: $('p-barra') };
+  const el = { tag: $('p-tag-txt'), tarefa: $('p-tarefa'), info: $('p-info'), seg: $('p-seg'), corpo: $('p-corpo'), arquivos: $('p-arquivos'), barra: $('p-barra') };
 
   let aberto = false;
   let interativo = false;
@@ -184,7 +184,12 @@
 
   function abrir(dados) {
     if (!dados || typeof dados !== 'object') return;
+    if (el.tag) el.tag.textContent = String(dados.tag || 'RESULTADO').slice(0, 40);
     el.tarefa.textContent = String(dados.task || '').replace(/\s+/g, ' ').slice(0, 90);
+    if (el.info) {
+      el.info.textContent = String(dados.info || '').replace(/\s+/g, ' ').trim().slice(0, 240);
+      el.info.hidden = !el.info.textContent;
+    }
     desenharTexto(dados.text);
     desenharArquivos(dados.files);
 

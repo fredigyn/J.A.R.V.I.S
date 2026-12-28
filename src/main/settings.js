@@ -23,7 +23,8 @@ const DEFAULTS = {
   workdir: '', // pasta de trabalho das tarefas do cérebro OpenCode (vazio = pasta do usuário)
   sessionId: '', // sessão "Jarvis" reaproveitada no OpenCode
   cerebroAnterior: '', // cérebro a devolver quando o modo imagem (Gemini) fechar
-  cerebro: 'claude' // id de um cérebro de cerebros.js — página web ou 'opencode' local
+  cerebro: 'claude', // id de um cérebro de cerebros.js — página web ou 'opencode' local
+  paineisOcultos: [] // paineis desmarcados no menu da bandeja
 };
 const SECRETS = ['serverPassword', 'googleApiKey', 'fishApiKey', 'elevenLabsApiKey'];
 

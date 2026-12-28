@@ -168,7 +168,7 @@
     if (d.id) menuCb.querySelectorAll('.cb-it[data-id]').forEach(b => b.classList.toggle('sel', b.dataset.id === d.id));
     const local = !!d.local;
     cerebroNo.dataset.local = local ? '1' : '';
-    cerebroNo.setAttribute('aria-label', local ? 'CÃ©rebro OpenCode (clique para ver o Ãºltimo resultado)' : 'Abrir o painel do cÃ©rebro');
+    cerebroNo.setAttribute('aria-label', local ? 'CÃ©rebro OpenCode (clique para ver a Ãºltima conversa)' : 'Abrir o painel do cÃ©rebro');
     const seta = cerebroNo.querySelector('.cb-seta'); if (seta) seta.textContent = local ? 'âš¡' : 'â†—';
     const tag = cerebroNo.querySelector('.cb-tag'); if (tag && d.tag) tag.textContent = d.tag;
     const info = cerebroNo.querySelector('.cb-info'); if (info) info.textContent = d.trabalhando ? 'Trabalhando na tarefaâ€¦' : 'Pronto para a tarefa';
