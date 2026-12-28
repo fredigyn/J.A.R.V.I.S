@@ -83,6 +83,7 @@
     else if (d.estado === 'working') alvo = 'red';           // trabalhando (vermelho)
     else if (agora - ultOuve < 900) alvo = 'listening';
 
+    window.__repouso = alvo === 'idle';
     if (atual === null) { atual = alvo; aplicar(alvo); return; }
     if (agora < bootAte && alvo !== 'idle') return;          // deixa a inicializacao terminar
     if (alvo === atual) return;
@@ -106,12 +107,16 @@
   const PASSO = 1000 / 60;
   let proximo = 0, antes = performance.now(), ultCheck = 0;
   const cachePausa = new WeakMap();
+  // Repouso gira a 40% da velocidade; a mudanca e gradual (mudar a duracao no CSS fazia os aneis saltarem).
+  const GIRO = /^(slowSpin|energyStreamSpin|innerRingStreak|eqOrbitSlow)/;
+  let ritmo = 1;
   function quadro(agora) {
     requestAnimationFrame(quadro);
     if (agora < proximo - 1) return;
     proximo = Math.max(proximo + PASSO, agora);
     const dt = Math.min(100, agora - antes);
     antes = agora;
+    ritmo += ((window.__repouso ? 0.4 : 1) - ritmo) * (1 - Math.exp(-dt / 800));
     const checarEstilo = (agora - ultCheck) > 250;
     if (checarEstilo) ultCheck = agora;
     for (const a of document.getAnimations()) {
@@ -127,7 +132,7 @@
         cachePausa.set(a, pausado);
       }
       if (a.playState !== 'paused') a.pause();
-      if (!pausado) a.currentTime = (a.currentTime || 0) + dt * a.playbackRate;
+      if (!pausado) a.currentTime = (a.currentTime || 0) + dt * a.playbackRate * (GIRO.test(a.animationName) ? ritmo : 1);
     }
   }
   requestAnimationFrame(quadro);
