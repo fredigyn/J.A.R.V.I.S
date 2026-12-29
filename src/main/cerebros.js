@@ -1,7 +1,7 @@
 'use strict';
-// Lista única de cérebros disponíveis: contas web no navegador embutido e o OpenCode local.
-// Cada conta web usa uma partição própria no disco ("persist:...") para manter o login salvo,
-// mas só a conta ativa fica carregada na memória RAM por vez. O OpenCode roda direto no PC.
+// Lista única de cérebros disponíveis: contas Claude no navegador embutido, ChatGPT no Chrome externo (CDP),
+// OpenCode local e Gemini para imagens. Cada conta Claude usa uma partição própria no disco ("persist:...")
+// para manter o login salvo, mas só a conta ativa fica carregada na memória RAM por vez.
 const CEREBROS = [
   {
     id: 'chatgpt',
@@ -9,8 +9,7 @@ const CEREBROS = [
     nome: 'ChatGPT',
     label: '🟢 1 · ChatGPT',
     tag: 'CÉREBRO · CHATGPT',
-    particao: 'persist:jarvis-browser',
-    inicio: 'https://chatgpt.com/'
+    externo: true
   },
   {
     id: 'claude',

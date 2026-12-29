@@ -28,6 +28,7 @@ try {
 const { createStore } = require('./settings');
 const { OpenCode } = require('./opencode');
 const { criarCerebroOpenCode } = require('./cerebro-opencode');
+const { criarChatGPTCDP } = require('./chatgpt-cdp');
 const { LiveSession } = require('./gemini');
 const { VOICES } = require('./voices');
 const { PERSONALIDADE_PADRAO } = require('./personalidade');
@@ -68,7 +69,7 @@ app.commandLine.appendSwitch('disable-background-timer-throttling');
 app.commandLine.appendSwitch('force_high_performance_gpu');   // TESTE de fluidez: usa a RTX 4060 (antes: force_low_power_gpu)
 app.setAppUserModelId('local.jarvis.hibrido');
 
-let store, opencode, cerebroOpencode, live, voz, orb, settingsWin, editorWin, tray;
+let store, opencode, cerebroOpencode, chatgpt, live, voz, orb, settingsWin, editorWin, tray;
 let muted = false;
 let micOpen = false;
 let pttActive = false;
@@ -112,6 +113,17 @@ function ativarModoImagem() {
     log('modo imagem: Gemini/Nano Banana ativado');
   }
   toOrb('painel-abrir');
+}
+// Escolhe o cérebro ativo e avisa o HUD. Com ChatGPT, abre (ou traz para frente) a janela do Chrome dedicado.
+function selecionarCerebro(id) {
+  store.set({ cerebro: id, cerebroAnterior: '' });
+  toOrb('cerebro', id);
+  if (id === 'chatgpt' && chatgpt) {
+    chatgpt.abrir().catch((err) => {
+      log('chatgpt abrir', err.message);
+      notify('Jarvis', 'Não consegui abrir o ChatGPT: ' + err.message);
+    });
+  }
 }
 function restaurarCerebroImagem() {
   const anterior = store.get('cerebroAnterior');
@@ -195,6 +207,8 @@ function pedirAoCerebro(prompt, signal, info) {
   if (info) info.cerebro = idCerebro;
   // Cérebro OpenCode: roda local, direto no servidor do OpenCode (modelo configurado nele, ex.: DeepSeek).
   if (idCerebro === 'opencode') return cerebroOpencode.pedir(limparPedido(prompt), signal, info);
+  // Cérebro ChatGPT: janela real do Google Chrome (perfil dedicado), controlada por CDP.
+  if (idCerebro === 'chatgpt') return chatgpt.pedir(limparPedido(prompt), signal);
   if (!orb || orb.isDestroyed()) return Promise.reject(new Error('O painel do cérebro ainda não está disponível.'));
   const id = `cerebro-${Date.now()}-${++cerebroSeq}`;
   if (info) info.id = id;
@@ -545,7 +559,7 @@ async function showMenu() {
     { label: '🧠 Cérebro', submenu: [
       ...CEREBROS.map((c) => ({
         label: c.label, type: 'radio', checked: resolverCerebro(store.get('cerebro')) === c.id,
-        click: () => { store.set({ cerebro: c.id, cerebroAnterior: '' }); toOrb('cerebro', c.id); }
+        click: () => selecionarCerebro(c.id)
       })),
       { type: 'separator' },
       { label: '🍌 Criar imagem (Nano Banana)', click: () => ativarModoImagem() },
@@ -616,8 +630,7 @@ function registerIpc() {
   onOrb('cerebro:escolher', (id) => {
     if (typeof id !== 'string' || !CEREBROS.some((c) => c.id === id)) return;
     if (id === 'gemini') { ativarModoImagem(); return; }
-    store.set({ cerebro: id, cerebroAnterior: '' });
-    toOrb('cerebro', id);
+    selecionarCerebro(id);
   });
   onOrb('cerebro:liberar', () => toOrb('cerebro-liberar'));
   onOrb('resultado:estado', (aberto) => resultadoEstado(aberto));
@@ -662,8 +675,17 @@ function registerIpc() {
   onOrb('voz:interromper', interromperTudo);
   ipcMain.handle('orb:config', (e) => from(orb, e)
     ? { micDeviceId: store.get('micDeviceId'), orbSize: Number(store.get('orbSize')) || 5, status: live.status, muted, working: running > 0, cerebro: resolverCerebro(store.get('cerebro')), cerebros: CEREBROS } : null);
-  // Clique no painel do cérebro no HUD com o OpenCode ativo: reabre o resultado da última tarefa ou,
-  // se ainda não houve tarefa nesta execução do Jarvis, mostra a última conversa salva no OpenCode.
+  // Clique no painel do cérebro no HUD com o ChatGPT ativo: abre ou traz para frente a janela do Chrome dedicado.
+  ipcMain.handle('chatgpt:abrir', async (e) => {
+    if (!from(orb, e)) return { ok: false, erro: 'Origem inválida.' };
+    try {
+      await chatgpt.abrir();
+      return { ok: true };
+    } catch (err) {
+      log('chatgpt abrir', err.message);
+      return { ok: false, erro: err.message || 'ChatGPT indisponível.' };
+    }
+  });
   // Página do OpenCode para o painel do navegador: endereço do servidor local com o login e a sessão do Jarvis.
   ipcMain.handle('opencode:web', async (e, opts) => {
     if (!from(orb, e)) return { ok: false, erro: 'Origem inválida.' };
@@ -686,6 +708,8 @@ function registerIpc() {
     }
   });
 
+  // Clique no painel do cérebro no HUD com o OpenCode ativo: reabre o resultado da última tarefa ou,
+  // se ainda não houve tarefa nesta execução do Jarvis, mostra a última conversa salva no OpenCode.
   ipcMain.handle('resultado:abrir', async (e) => {
     if (!from(orb, e)) return false;
     if (resolverCerebro(store.get('cerebro')) !== 'opencode') return false;
@@ -841,6 +865,7 @@ if (!app.requestSingleInstanceLock()) {
     restaurarCerebroImagem();
     opencode = new OpenCode(() => ({ url: store.get('serverUrl'), password: store.get('serverPassword') }));
     cerebroOpencode = criarCerebroOpenCode({ opencode, store, askPermission, log });
+    chatgpt = criarChatGPTCDP({ log });
     live = new LiveSession({ opencode, settings: store });
     configurarVoz();
     wireVoice();
@@ -870,6 +895,7 @@ if (!app.requestSingleInstanceLock()) {
     if (live) live.stop();
     if (voz) voz.shutdown();
     if (opencode) opencode.dispose();
+    if (chatgpt) chatgpt.dispose();
     pararPainelServer();
   });
 }

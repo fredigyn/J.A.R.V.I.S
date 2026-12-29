@@ -10,6 +10,7 @@ const { OpenCode, candidates } = require('../src/main/opencode');
 const { LiveSession, resolveEndpoint, findGoogleKey } = require('../src/main/gemini');
 const { createStore } = require('../src/main/settings');
 const { VozApi } = require('../src/main/voz-api');
+const { testChatGPTCDP } = require('./chatgpt-cdp.test');
 
 const wait = async (check, label, ms = 5000) => {
   const end = Date.now() + ms;
@@ -180,6 +181,7 @@ async function main() {
   sockets.forEach((s) => s.destroy());
   server.close();
   fs.rmSync(tmp, { recursive: true, force: true });
+  await testChatGPTCDP();
   console.log('\nTodos os testes passaram.');
 }
 

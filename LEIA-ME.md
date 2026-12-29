@@ -29,9 +29,9 @@ Depois do duplo clique, o orbe se transforma no rosto 3D, o Gemini Live é ativa
 
 ## Cérebros (ChatGPT, 5 contas Claude e OpenCode local)
 
-O Jarvis guarda **7 cérebros** configurados em `src/main/cerebros.js`. As **6 contas web** têm cada uma sua partição própria em disco (`persist:*`) para manter o login salvo:
+O Jarvis guarda **7 cérebros** configurados em `src/main/cerebros.js`. As **5 contas Claude** usam partições próprias (`persist:*`). O ChatGPT é executado no Google Chrome real, em um perfil separado do Jarvis; o Gemini continua sendo usado para imagens.
 
-1. **🟢 1 · ChatGPT** (`persist:jarvis-browser`)
+1. **🟢 1 · ChatGPT** (Chrome externo, perfil `C:\J.A.R.V.I.S\chrome-perfil`)
 2. **🟠 2 · Claude (conta 1)** (`persist:jarvis-claude` — padrão)
 3. **🟠 3 · Claude (conta 2)** (`persist:jarvis-claude-2`)
 4. **🟠 4 · Claude (conta 3)** (`persist:jarvis-claude-3`)
@@ -39,13 +39,23 @@ O Jarvis guarda **7 cérebros** configurados em `src/main/cerebros.js`. As **6 c
 6. **🟠 6 · Claude (conta 5)** (`persist:jarvis-claude-5`)
 7. **⚡ 7 · OpenCode (DeepSeek)** — roda local, sem página web (veja abaixo).
 
-**Economia de memória sem atrasar os pedidos:** apenas a conta web selecionada fica **sempre pré-carregada e ativa em segundo plano** (invisível, para a página já estar pronta quando você faz um pedido), enquanto as outras contas permanecem fechadas sem gastar RAM. Ao trocar de conta (botão direito → **🧠 Cérebro**), a anterior é desmontada da memória e a nova já começa a carregar, mantendo todos os logins salvos em disco. Se quiser zerar também a conta atual, clique em **🧹 Liberar RAM do cérebro atual**. O cérebro OpenCode local não usa `<webview>` nem memória de navegador.
+**Economia de memória:** as contas Claude usam o navegador interno sob demanda e mantêm seus logins em partições próprias. O ChatGPT usa o Chrome externo dedicado; o OpenCode roda localmente e não usa `<webview>`.
 
 Os painéis HUD estão ativos (submenu Painéis no menu do orbe). Para alterar o visual do reator, clique no ícone do Jarvis perto do relógio e abra o **Painel de Controle**. Selecione uma camada para ajustar visibilidade, rotação, LED e cor; ative **SCROLL** e use a roda do mouse para alterar a escala. Clique em **SALVAR** e reinicie o Jarvis para aplicar os ajustes no avatar.
 
 O Jarvis remove padrões comuns de chaves, senhas e tokens antes de enviar um pedido, tanto para a página web quanto para o OpenCode.
 
 Na leitura direta da resposta do cérebro web, o Jarvis também remove linhas curtas de anúncios, upgrade, assinatura, cookies e chamadas promocionais antes de falar a resposta.
+
+### Cérebro ChatGPT no Chrome externo (CDP)
+
+- **Como escolher:** botão direito → **🧠 Cérebro** → **ChatGPT**. O Jarvis abre ou traz para frente uma janela real do Google Chrome, fora do Electron.
+- **Primeiro uso:** o Chrome abre com o perfil separado `C:\\J.A.R.V.I.S\\chrome-perfil`. Faça login no ChatGPT nessa janela uma única vez. O perfil é independente do Chrome pessoal.
+- **Pedidos por voz:** com ChatGPT selecionado, o Jarvis envia o pedido nessa mesma conversa, pressiona Enter e aguarda o texto final para devolver ao fluxo de resposta/voz.
+- **Reutilização:** a janela e a conversa são reaproveitadas. Se estiverem minimizadas, o Jarvis tenta restaurar e trazer o Chrome para frente antes de enviar.
+- **Segurança:** Playwright Core conecta por CDP somente em `127.0.0.1:9222`. O Jarvis confere se a porta pertence ao perfil dedicado antes de se conectar; não tenta assumir uma sessão de depuração do Chrome pessoal.
+- **Desktop Commander:** conecte o Desktop Commander nessa sessão do ChatGPT, como faria normalmente no navegador. O Jarvis não instala extensão nem copia credenciais.
+- **Arquivos:** `src/main/chatgpt-cdp.js`; dependência `playwright-core` (não baixa outro navegador).
 
 ### Cérebro OpenCode local (DeepSeek)
 
@@ -103,14 +113,15 @@ O botão de cancelar interrompe a espera do Jarvis pela resposta do cérebro (p�
 - `voz-clonada/servidor-voz.py` — cópia sanitizada do servidor XTTS local (opcional: o app usa a instalada em `C:\OPEN-JARVIS-VOZ-CLONADA\voz-xtts\servidor-voz.py` nesta máquina ou, em instalação nova, em `C:\JARVIS-HIBRIDO-VOZ-CLONADA\voz-xtts\servidor-voz.py`; nenhum modelo, áudio ou `venv` vem no repositório)
 
 ### Processo principal e preload
-- `src/main/main.js` — janela, bandeja, menu, atalhos, IPC, ponte com os cérebros (web e OpenCode) e switches de desempenho (a coordenação; o resto foi separado nos módulos abaixo)
+- `src/main/main.js` — janela, bandeja, menu, atalhos, IPC, ponte com os cérebros e switches de desempenho (coordenação)
+- `src/main/chatgpt-cdp.js` — inicia/reutiliza o Chrome dedicado, conecta por CDP local, envia pedidos ao ChatGPT e captura a resposta final
 - `src/main/seguranca.js` — filtro que remove senhas, tokens e chaves de todo pedido antes de ir ao cérebro (web ou OpenCode)
 - `src/main/desktop-commander.js` — inicia, para e mostra o console de diagnóstico do Desktop Commander
 - `src/main/captura-tela.js` — foto da tela (botão *Ver tela* e pedido por voz): salva em *Imagens\Screenshots* e envia ao cérebro escolhido
 - `src/main/gravacoes.js` — gravador de tela: mantém o atalho Win+Shift+R e a abertura da pasta de vídeos; o antigo cartão HUD não é mais exibido
 - `src/main/atalho-gravacao.ps1` - script que envia as teclas Win+Shift+R
 - `src/main/vigia-janela.js` — vigia que detecta o orbe coberto por outra janela (usa `janela-frente.ps1`)
-- `src/main/cerebros.js` — lista única dos 6 cérebros web, o local `opencode` e o `gemini` (imagens) e suas partições persistentes
+- `src/main/cerebros.js` — lista de cérebros: ChatGPT externo, cinco contas Claude com partições persistentes, OpenCode local e Gemini para imagens
 - `src/main/opencode.js` — cliente do servidor local do OpenCode (descoberta, API v2/v1, sessões, última conversa salva, pedido, permissões, cancelamento e diff)
 - `src/main/cerebro-opencode.js` — ponte do cérebro local: reaproveita a sessão "Jarvis", fila de um pedido por vez, permissões e cancelamento
 - `src/main/settings.js` — leitura/gravação de configurações e segredos cifrados (DPAPI)
@@ -124,7 +135,7 @@ O botão de cancelar interrompe a espera do Jarvis pela resposta do cérebro (p�
 
 ### Interface (`src/renderer/`) — tudo offline/local
 - `orb.html` / `orb.js` / `orb.css` — janela principal, WebAudio/microfone e Worklet (`pcm-worklet.js`)
-- `navegador.js` / `navegador.css` (dentro de `orb.html`) — automação e gestão Zero-RAM dos 6 cérebros web; com o cérebro web ativo, o painel HUD do cérebro (clique no painel horizontal ou no vertical) abre o navegador interno, que também continua acessível pelo menu do orbe
+- `navegador.js` / `navegador.css` (dentro de `orb.html`) — automação e gestão Zero-RAM das cinco contas Claude; com o cérebro web ativo, o painel HUD do cérebro (clique no painel horizontal ou no vertical) abre o navegador interno, que também continua acessível pelo menu do orbe
 - `painel.js` / `painel.css` - painel de resultado do cérebro OpenCode local (markdown simples, arquivos alterados, cópia, links; 12 s na exibição automática e fixo quando reaberto pelo HUD; aceita `tag` e `info` opcionais para mostrar a última conversa salva)
 - `avatar-rosto.html` — página que conecta os módulos visuais:
   - `avatar-rosto.css` — estilos do Orb e do reator e dos painéis HUD
@@ -148,7 +159,8 @@ O botão de cancelar interrompe a espera do Jarvis pela resposta do cérebro (p�
 - `settings.html` / `settings.js` — tela de configurações
 
 ### Testes
-- `test/run.js` — testes principais (descoberta, settings/segredos, Fish Audio, ElevenLabs, sessões, delegate/permissão, retomada)
+- `test/run.js` — testes principais (descoberta, settings/segredos, Fish Audio, ElevenLabs, sessões, delegate/permissão, retomada e ChatGPT CDP)
+- `test/chatgpt-cdp.test.js` — teste isolado da reutilização do Chrome, foco da janela, envio do pedido e captura da resposta
 - `test/cerebro-opencode.test.js` — cérebro local do OpenCode: lista/seleção, sessão nova/reaproveitada, permissão, diff, cancelamento, nova sessão manual e última conversa salva (sessão do Jarvis, reserva na mais recente, sem resposta e API v1)
 - `test/pedido-imagem.test.js` — reconhecimento de pedidos de imagem (Nano Banana)
 - `test/modo-imagem.test.js` — fluxo do modo imagem (Gemini no painel, volta ao cérebro anterior)

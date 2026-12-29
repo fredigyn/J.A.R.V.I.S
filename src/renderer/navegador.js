@@ -16,7 +16,6 @@
     gemini: /^https:\/\/gemini\.google\.com\//i
   };
   const SITES = {
-    chatgpt: { id: 'chatgpt', tipo: 'chatgpt', nome: 'ChatGPT', tag: 'CÉREBRO · CHATGPT', particao: 'persist:jarvis-browser', inicio: 'https://chatgpt.com/', host: HOST_POR_TIPO.chatgpt },
     claude: { id: 'claude', tipo: 'claude', nome: 'Claude · Conta 1', tag: 'CÉREBRO · CLAUDE · CONTA 1', particao: 'persist:jarvis-claude', inicio: 'https://claude.ai/', host: HOST_POR_TIPO.claude }
   };
   function registrarCerebros(lista) {
@@ -25,7 +24,13 @@
     for (const c of lista) {
       const tipo = c.tipo === 'chatgpt' ? 'chatgpt' : c.tipo === 'opencode' ? 'opencode' : c.tipo === 'gemini' ? 'gemini' : 'claude';
       const local = tipo === 'opencode' || c.local === true;
-      SITES[c.id] = local
+      if (tipo === 'chatgpt') {
+        // ChatGPT roda no Google Chrome dedicado (controlado por CDP no main): não usa <webview>.
+        SITES[c.id] = {
+          id: c.id, tipo, nome: c.nome || c.id, tag: c.tag || 'CÉREBRO · CHATGPT',
+          local: false, externo: true, particao: '', inicio: 'https://chatgpt.com/', host: HOST_POR_TIPO.chatgpt
+        };
+      } else SITES[c.id] = local
         ? { id: c.id, tipo, nome: c.nome || c.id, tag: c.tag || 'CÉREBRO · OPENCODE', local: true, particao: 'persist:jarvis-opencode', inicio: '', host: null }
         : {
           id: c.id,
@@ -33,8 +38,9 @@
           nome: c.nome || c.id,
           tag: c.tag || ('CÉREBRO · ' + String(c.nome || c.id).toUpperCase()),
           local: false,
+          externo: false,
           particao: c.particao || 'persist:jarvis-claude',
-          inicio: c.inicio || (tipo === 'chatgpt' ? 'https://chatgpt.com/' : tipo === 'gemini' ? 'https://gemini.google.com/app?hl=pt-BR' : 'https://claude.ai/'),
+          inicio: c.inicio || (tipo === 'gemini' ? 'https://gemini.google.com/app?hl=pt-BR' : 'https://claude.ai/'),
           host: HOST_POR_TIPO[tipo]
         };
     }
@@ -53,7 +59,7 @@
   function deveManterAtivo() {
     if (emTarefa > 0) return true;
     const site = SITES[cerebro];
-    return !!(view && site && !site.local && site.tipo !== 'gemini');
+    return !!(view && site && !site.local && site.tipo !== 'gemini' && site.tipo !== 'chatgpt');
   }
   function atualizarModoOculto() {
     if (aberto) return;
@@ -89,7 +95,7 @@
   let aviso = ''; let timerAviso = 0;
   function atualizarCerebro() {
     const site = SITES[cerebro] || SITES.claude;
-    const dica = aviso || (site.local ? 'Clique para abrir o OpenCode' : site.tipo === 'gemini' ? 'Clique para criar imagem' : 'Clique para abrir o navegador');
+    const dica = aviso || (site.local ? 'Clique para abrir o OpenCode' : site.tipo === 'gemini' ? 'Clique para criar imagem' : site.tipo === 'chatgpt' ? 'Clique para abrir o ChatGPT' : 'Clique para abrir o navegador');
     try {
       avatar.contentWindow.postMessage({ __jarvis_cerebro: 1, id: cerebro, tag: site.tag, tipo: site.tipo, local: !!site.local, trabalhando, dica }, '*');
     } catch {}
@@ -126,6 +132,7 @@
   function garantirView() {
     if (view) return view;
     const site = SITES[cerebro] || SITES.claude;
+    if (site.tipo === 'chatgpt') return null;
     const src = site.urlCarga || site.inicio;
     if (!src) return null;
     const v = document.createElement('webview');
@@ -162,6 +169,15 @@
       else atualizarModoOculto();
       return;
     }
+    if (site.tipo === 'chatgpt') {
+      // ChatGPT roda no Google Chrome dedicado (fora do Electron); o painel interno não carrega a página.
+      endereco.value = site.inicio;
+      status.textContent = 'Cérebro: ChatGPT (Chrome externo)';
+      atualizarCerebro();
+      if (aberto) fechar();
+      else atualizarModoOculto();
+      return;
+    }
     let urlAtual = site.inicio;
     if (view && prontos.has(view)) { try { urlAtual = view.getURL() || site.inicio; } catch {} }
     endereco.value = urlAtual;
@@ -169,7 +185,7 @@
     atualizarCerebro();
     if (aberto) {
       garantirView();
-    } else if (preCarregar && site.tipo !== 'gemini') {
+    } else if (preCarregar && site.tipo !== 'gemini' && site.tipo !== 'chatgpt') {
       // Mantém só a conta selecionada sempre carregada e viva (invisível, sem display:none), economizando as outras.
       clearTimeout(timerFechaAnim); timerFechaAnim = 0;
       painel.classList.remove('saindo', 'on');
@@ -247,6 +263,7 @@
   api.on('painel-abrir', () => {
     if (pendente) { avisarCerebro('O Gemini abre quando a tarefa atual terminar.'); return; }
     const site = SITES[cerebro] || SITES.claude;
+    if (site.tipo === 'chatgpt') return;
     if (!site.local) abrirGemini();
   });
   // Resultado de tarefa do OpenCode: em vez do painel genérico, abre o espelho do OpenCode na sessão da tarefa.
@@ -268,6 +285,10 @@
       status.textContent = 'Memória do painel do OpenCode liberada.';
       return;
     }
+    if (SITES[cerebro] && SITES[cerebro].tipo === 'chatgpt') {
+      status.textContent = 'O ChatGPT roda no Chrome dedicado; feche a janela do Chrome para liberar a memória.';
+      return;
+    }
     if (emTarefa > 0) { status.textContent = 'Aguarde a tarefa terminar para liberar a memória.'; return; }
     desmontarView();
     if (aberto) fechar();
@@ -287,7 +308,7 @@
     try { const u = new URL(texto); return u.protocol === 'http:' || u.protocol === 'https:' ? u.href : 'https://www.google.com'; }
     catch { return 'https://www.google.com/search?q=' + encodeURIComponent(texto); }
   }
-  function navegar(valor) { const v = garantirView(); const url = normalizar(valor); endereco.value = url; status.textContent = 'Navegando para ' + url; v.loadURL(url); }
+  function navegar(valor) { const v = garantirView(); if (!v) return; const url = normalizar(valor); endereco.value = url; status.textContent = 'Navegando para ' + url; v.loadURL(url); }
   function ehSiteAtual(v = view) { if (!v || !prontos.has(v)) return false; try { return SITES[cerebro].host.test(v.getURL()); } catch { return false; } }
   function esperar(ms) { return new Promise((resolve) => setTimeout(resolve, ms)); }
   // Páginas de login: se o cérebro caiu numa delas, não adianta esperar a caixa de mensagem aparecer.
@@ -952,7 +973,7 @@
       if (aberto) return;
       painel.classList.remove('saindo');
       // Gemini e OpenCode não ficam na memória depois de fechados.
-      if (SITES[cerebro] && (SITES[cerebro].tipo === 'gemini' || SITES[cerebro].local)) desmontarView();
+      if (SITES[cerebro] && (SITES[cerebro].tipo === 'gemini' || SITES[cerebro].tipo === 'chatgpt' || SITES[cerebro].local)) desmontarView();
       // Mantém a conta selecionada carregada em .oculto (evita display:none que mata o WebFrame).
       atualizarModoOculto();
     }, 320);
@@ -966,6 +987,15 @@
   }
   function abrirPeloCerebro() {
     const site = SITES[cerebro] || SITES.claude;
+    if (site.tipo === 'chatgpt') {
+      // ChatGPT: o main abre (ou traz para frente) a janela do Chrome dedicado.
+      if (typeof api.abrirChatGPT === 'function') {
+        api.abrirChatGPT().then((r) => {
+          if (r && r.ok === false) avisarCerebro('Não consegui abrir o ChatGPT: ' + (r.erro || 'erro desconhecido'));
+        }).catch((err) => avisarCerebro('Não consegui abrir o ChatGPT' + (err && err.message ? ': ' + err.message : '.')));
+      } else avisarCerebro('O ChatGPT não está disponível nesta janela.');
+      return;
+    }
     if (site.local) {
       // OpenCode: abre o painel e espelha a interface web do OpenCode (com a sessão do Jarvis).
       abrir();

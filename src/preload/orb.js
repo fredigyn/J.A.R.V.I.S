@@ -18,6 +18,7 @@ contextBridge.exposeInMainWorld('jarvis', {
   abrirNanoBanana: () => ipcRenderer.send('nanobanana:abrir'),
   resultadoEstado: (aberto) => ipcRenderer.send('resultado:estado', !!aberto),
   abrirResultado: () => ipcRenderer.invoke('resultado:abrir'),
+  abrirChatGPT: () => ipcRenderer.invoke('chatgpt:abrir'),
   opencodeWeb: (opts) => ipcRenderer.invoke('opencode:web', opts),
   abrirLink: (url) => ipcRenderer.send('resultado:link', String(url).slice(0, 2000)),
   copiar: (texto) => ipcRenderer.send('resultado:copiar', String(texto).slice(0, 100000)),
