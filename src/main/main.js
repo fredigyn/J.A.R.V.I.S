@@ -325,7 +325,6 @@ function toggleConversation() {
   if (live.status === 'off') {
     micOpen = false;
     pttActive = false;
-    dc.iniciar();
     muted = true;
     toOrb('mic-open', false);
     toOrb('mute', true);
@@ -593,7 +592,6 @@ async function showMenu() {
       click: (i) => { store.set({ startWithWindows: i.checked }); applyLoginItem(); } },
     { label: '📌 Sempre no topo', type: 'checkbox', checked: store.get('alwaysOnTop'),
       click: (i) => { store.set({ alwaysOnTop: i.checked }); applyOnTop(); } },
-    { label: '🖥️ Desktop Commander — mostrar console (diagnóstico)', click: dc.abrirDiagnostico },
     { type: 'separator' },
     { label: '🎭 Personalidade…', click: openSettings },
     { label: '⚙️ Configurações…', click: openSettings },
@@ -876,7 +874,6 @@ if (!app.requestSingleInstanceLock()) {
     tray.setToolTip('Jarvis Híbrido');
     tray.setContextMenu(Menu.buildFromTemplate([
       { label: '👁️ Mostrar/ocultar orbe', click: toggleOrb },
-      { label: '🖥️ Desktop Commander — mostrar console', click: dc.abrirDiagnostico },
       { label: '⚙️ Configurações…', click: openSettings },
       { label: '🎛️ Painel de Controle do Jarvis', click: openAvatarEditor },
       { label: '🚪 Sair', click: () => app.quit() }
