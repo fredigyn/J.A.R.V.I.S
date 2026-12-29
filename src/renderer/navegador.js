@@ -26,7 +26,7 @@
       const tipo = c.tipo === 'chatgpt' ? 'chatgpt' : c.tipo === 'opencode' ? 'opencode' : c.tipo === 'gemini' ? 'gemini' : 'claude';
       const local = tipo === 'opencode' || c.local === true;
       SITES[c.id] = local
-        ? { id: c.id, tipo, nome: c.nome || c.id, tag: c.tag || 'CÉREBRO · OPENCODE', local: true }
+        ? { id: c.id, tipo, nome: c.nome || c.id, tag: c.tag || 'CÉREBRO · OPENCODE', local: true, particao: 'persist:jarvis-opencode', inicio: '', host: null }
         : {
           id: c.id,
           tipo,
@@ -89,7 +89,7 @@
   let aviso = ''; let timerAviso = 0;
   function atualizarCerebro() {
     const site = SITES[cerebro] || SITES.claude;
-    const dica = aviso || (site.local ? 'Clique para ver a última conversa' : site.tipo === 'gemini' ? 'Clique para criar imagem' : 'Clique para abrir o navegador');
+    const dica = aviso || (site.local ? 'Clique para abrir o OpenCode' : site.tipo === 'gemini' ? 'Clique para criar imagem' : 'Clique para abrir o navegador');
     try {
       avatar.contentWindow.postMessage({ __jarvis_cerebro: 1, id: cerebro, tag: site.tag, tipo: site.tipo, local: !!site.local, trabalhando, dica }, '*');
     } catch {}
@@ -106,16 +106,35 @@
     prontos.delete(antiga);
     try { antiga.remove(); } catch {}
   }
+  // Tira a senha (e o token) do endereço mostrado na barra do painel.
+  function urlVisivel(u) {
+    try {
+      const p = new URL(u);
+      if (p.searchParams.has('password') || p.searchParams.has('auth_token')) {
+        p.searchParams.delete('password'); p.searchParams.delete('auth_token');
+        return p.href;
+      }
+      return u;
+    } catch { return u; }
+  }
+  function hostDeBase(base) {
+    try {
+      const u = new URL(base);
+      return new RegExp('^' + u.origin.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '/', 'i');
+    } catch { return null; }
+  }
   function garantirView() {
     if (view) return view;
     const site = SITES[cerebro] || SITES.claude;
+    const src = site.urlCarga || site.inicio;
+    if (!src) return null;
     const v = document.createElement('webview');
     v.setAttribute('partition', site.particao);
     v.setAttribute('allowpopups', '');
-    v.setAttribute('src', site.inicio);
+    v.setAttribute('src', src);
     const ativo = () => v === view;
-    v.addEventListener('did-navigate', (e) => { if (ativo()) { endereco.value = e.url; status.textContent = e.url; } });
-    v.addEventListener('did-navigate-in-page', (e) => { if (ativo()) { endereco.value = e.url; status.textContent = e.url; } });
+    v.addEventListener('did-navigate', (e) => { if (ativo()) { const u = urlVisivel(e.url); endereco.value = u; status.textContent = u; } });
+    v.addEventListener('did-navigate-in-page', (e) => { if (ativo()) { const u = urlVisivel(e.url); endereco.value = u; status.textContent = u; } });
     v.addEventListener('did-start-loading', () => { if (ativo()) status.textContent = 'Carregando…'; });
     v.addEventListener('did-stop-loading', () => { if (ativo()) status.textContent = endereco.value; });
     v.addEventListener('dom-ready', () => {
@@ -135,11 +154,11 @@
     clearTimeout(timerAviso); timerAviso = 0; aviso = '';
     const site = SITES[cerebro];
     if (site.local) {
-      // OpenCode roda direto no PC: não tem página web nem webview para carregar.
-      endereco.value = '';
-      status.textContent = 'Cérebro: ' + site.nome + ' (roda local, sem página web)';
+      // OpenCode roda local: a página é a interface web do próprio servidor do OpenCode, carregada sob demanda.
+      endereco.value = site.inicio || '';
+      status.textContent = 'Cérebro: ' + site.nome;
       atualizarCerebro();
-      if (aberto) fechar();
+      if (aberto) abrirOpenCode();
       else atualizarModoOculto();
       return;
     }
@@ -173,6 +192,41 @@
     pendente = '';
     escolherCerebro(nome);
   });
+  // Pede ao main o endereço da interface web do OpenCode (com login e sessão do Jarvis) e carrega no painel.
+  let abrindoOpenCode = null;
+  function abrirOpenCode() {
+    const site = SITES[cerebro];
+    if (!site || !site.local) return Promise.resolve(false);
+    if (view && site.urlCarga) return Promise.resolve(true);
+    if (abrindoOpenCode) return abrindoOpenCode;
+    status.textContent = 'Abrindo o OpenCode…';
+    abrindoOpenCode = api.opencodeWeb().then((r) => {
+      abrindoOpenCode = null;
+      const atual = SITES[cerebro];
+      if (!atual || !atual.local) return false;
+      if (!r || !r.ok) {
+        const erro = (r && r.erro) || 'OpenCode indisponível.';
+        status.textContent = erro;
+        avisarCerebro('Não consegui abrir o OpenCode: ' + erro);
+        if (aberto && !view) fechar();
+        return false;
+      }
+      atual.inicio = r.base || String(r.url || '').replace(/[?#].*$/, '');
+      atual.urlCarga = r.url;
+      atual.host = hostDeBase(atual.inicio);
+      endereco.value = atual.inicio;
+      status.textContent = 'OpenCode · ' + atual.nome;
+      if (aberto) garantirView();
+      return true;
+    }).catch((err) => {
+      abrindoOpenCode = null;
+      status.textContent = 'Não consegui abrir o OpenCode.';
+      avisarCerebro('Não consegui abrir o OpenCode' + (err && err.message ? ': ' + err.message : '.'));
+      if (aberto && !view) fechar();
+      return false;
+    });
+    return abrindoOpenCode;
+  }
   // Menu da bandeja ou pedido de imagem: o main já trocou o cérebro para o Gemini; aqui só abre o painel e carrega a página.
   function abrirGemini() {
     clearTimeout(timerFecha); timerFecha = 0;
@@ -186,7 +240,11 @@
   });
   api.on('cerebro-liberar', () => {
     if (SITES[cerebro] && SITES[cerebro].local) {
-      status.textContent = 'O OpenCode roda local: não usa memória de navegador.';
+      if (emTarefa > 0) { status.textContent = 'Aguarde a tarefa terminar para liberar a memória.'; return; }
+      desmontarView();
+      if (aberto) fechar();
+      atualizarModoOculto();
+      status.textContent = 'Memória do painel do OpenCode liberada.';
       return;
     }
     if (emTarefa > 0) { status.textContent = 'Aguarde a tarefa terminar para liberar a memória.'; return; }
@@ -860,7 +918,7 @@
     painel.classList.remove('oculto'); aberto = true; document.body.dataset.painel = 'aberto'; api.navegadorEstado(true);
     painel.hidden = false; painel.classList.remove('saindo'); void painel.offsetWidth; painel.classList.add('on'); avatar.classList.add('recolhe');
     clearTimeout(esconder); esconder = setTimeout(() => { if (aberto) avatar.style.display = 'none'; }, 480); setInterativo(true);
-    setTimeout(() => { const s = SITES[cerebro]; if (!s || s.tipo !== 'gemini') endereco.focus(); }, 480);
+    setTimeout(() => { const s = SITES[cerebro]; if (!s || (s.tipo !== 'gemini' && !s.local)) endereco.focus(); }, 480);
   }
   function fechar() {
     if (!aberto) return;
@@ -872,8 +930,8 @@
       timerFechaAnim = 0;
       if (aberto) return;
       painel.classList.remove('saindo');
-      // Gemini não fica na memória depois de fechado.
-      if (SITES[cerebro] && SITES[cerebro].tipo === 'gemini') desmontarView();
+      // Gemini e OpenCode não ficam na memória depois de fechados.
+      if (SITES[cerebro] && (SITES[cerebro].tipo === 'gemini' || SITES[cerebro].local)) desmontarView();
       // Mantém a conta selecionada carregada em .oculto (evita display:none que mata o WebFrame).
       atualizarModoOculto();
     }, 320);
@@ -888,9 +946,9 @@
   function abrirPeloCerebro() {
     const site = SITES[cerebro] || SITES.claude;
     if (site.local) {
-      api.abrirResultado().then((ok) => {
-        if (!ok) avisarCerebro('Não consegui abrir o painel do OpenCode.');
-      }).catch(() => avisarCerebro('Não consegui abrir o painel do OpenCode.'));
+      // OpenCode: abre o painel e espelha a interface web do OpenCode (com a sessão do Jarvis).
+      abrir();
+      abrirOpenCode();
       return;
     }
     abrir();

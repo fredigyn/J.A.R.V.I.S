@@ -684,6 +684,27 @@ function registerIpc() {
     ? { micDeviceId: store.get('micDeviceId'), orbSize: Number(store.get('orbSize')) || 5, status: live.status, muted, working: running > 0, cerebro: resolverCerebro(store.get('cerebro')), cerebros: CEREBROS } : null);
   // Clique no painel do cérebro no HUD com o OpenCode ativo: reabre o resultado da última tarefa ou,
   // se ainda não houve tarefa nesta execução do Jarvis, mostra a última conversa salva no OpenCode.
+  // Página do OpenCode para o painel do navegador: endereço do servidor local com o login e a sessão do Jarvis.
+  ipcMain.handle('opencode:web', async (e) => {
+    if (!from(orb, e)) return { ok: false, erro: 'Origem inválida.' };
+    try {
+      const server = await opencode.connect();
+      const base = String(server.url || '').replace(/\/+$/, '');
+      let sessionId = store.get('sessionId') || '';
+      if (sessionId) {
+        try { await withTimeout(opencode.messages(sessionId), 4000); }
+        catch { sessionId = ''; }
+      }
+      const url = new URL(base + '/');
+      if (server.password) url.searchParams.set('password', server.password);
+      if (sessionId) url.searchParams.set('session', sessionId);
+      return { ok: true, base: base + '/', url: url.href, sessionId };
+    } catch (err) {
+      log('opencode página', err.message);
+      return { ok: false, erro: err.message || 'OpenCode indisponível.' };
+    }
+  });
+
   ipcMain.handle('resultado:abrir', async (e) => {
     if (!from(orb, e)) return false;
     if (resolverCerebro(store.get('cerebro')) !== 'opencode') return false;
