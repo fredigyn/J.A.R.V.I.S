@@ -533,23 +533,7 @@ async function showMenu() {
     store.set({ [key]: value });
     if (live.status !== 'off') { live.stop(); live.start(); }
   };
-  const cerebroAtual = resolverCerebro(store.get('cerebro'));
   const voiceMode = store.get('voiceMode');
-  // Com o OpenCode ativo, o menu também mostra a sessão e permite criar/escolher outra.
-  let sessionItems = [];
-  if (cerebroAtual === 'opencode') {
-    let sessions = null;
-    try {
-      sessions = await withTimeout(opencode.connect({ allowStart: false }).then(() => opencode.listSessions()), 2000);
-    } catch (err) { log('sessões', err.message); }
-    const atual = store.get('sessionId');
-    sessionItems = !sessions ? [{ label: 'OpenCode não encontrado', enabled: false }]
-      : sessions.length === 0 ? [{ label: 'Nenhuma sessão no OpenCode', enabled: false }]
-      : sessions.map((s) => ({
-        label: s.title.slice(0, 60).replace(/&/g, '&&'), type: 'radio', checked: s.id === atual,
-        click: () => { store.set({ sessionId: s.id }); log('opencode sessão escolhida', s.id); }
-      }));
-  }
 
   Menu.buildFromTemplate([
     { label: `${live.status === 'on' ? '🟢' : live.status === 'connecting' ? '🟡' : '⚪'} Status: ${statusLabel()}`, enabled: false },
@@ -568,13 +552,6 @@ async function showMenu() {
       { type: 'separator' },
       { label: '🧹 Liberar RAM do cérebro atual', click: () => toOrb('cerebro-liberar') }
     ] },
-    ...(cerebroAtual === 'opencode' ? [
-      { label: '🆕 Nova sessão no OpenCode', click: () => cerebroOpencode.novaSessao().then((id) => {
-        log('opencode nova sessão (menu)', id);
-        notify('Jarvis', 'Nova sessão criada no OpenCode.');
-      }, (e) => notify('Jarvis', e.message)) },
-      { label: '🗂️ Sessões do OpenCode', submenu: sessionItems }
-    ] : []),
     { type: 'separator' },
     { label: '\ud83e\udde9 Pain\u00e9is', submenu: [['pn-cerebro', 'C\u00e9rebro (horizontal)'], ['pn-cerebros', 'C\u00e9rebros (vertical)'], ['pn-temperatura', 'Temperatura'], ['pn-sistema', 'Sistema'], ['pn-cotacoes', 'Bitcoin e d\u00f3lar']].map(([id, nome]) => ({
       label: nome, type: 'checkbox', checked: !(store.get('paineisOcultos') || []).includes(id),
