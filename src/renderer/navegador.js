@@ -194,14 +194,19 @@
   });
   // Pede ao main o endereço da interface web do OpenCode (com login e sessão do Jarvis) e carrega no painel.
   let abrindoOpenCode = null;
-  function abrirOpenCode() {
+  let abrindoOpenCodeSessao = '';
+  function abrirOpenCode(sessao = '', forcar = false) {
     const site = SITES[cerebro];
     if (!site || !site.local) return Promise.resolve(false);
-    if (view && site.urlCarga) return Promise.resolve(true);
-    if (abrindoOpenCode) return abrindoOpenCode;
+    if (!forcar && view && site.urlCarga) return Promise.resolve(true);
+    if (abrindoOpenCode) {
+      if (!sessao || sessao === abrindoOpenCodeSessao) return abrindoOpenCode;
+      return abrindoOpenCode.then(() => abrirOpenCode(sessao, forcar));
+    }
+    abrindoOpenCodeSessao = sessao;
     status.textContent = 'Abrindo o OpenCode…';
-    abrindoOpenCode = api.opencodeWeb().then((r) => {
-      abrindoOpenCode = null;
+    abrindoOpenCode = api.opencodeWeb(sessao ? { sessionId: sessao } : undefined).then((r) => {
+      abrindoOpenCode = null; abrindoOpenCodeSessao = '';
       const atual = SITES[cerebro];
       if (!atual || !atual.local) return false;
       if (!r || !r.ok) {
@@ -216,10 +221,16 @@
       atual.host = hostDeBase(atual.inicio);
       endereco.value = atual.inicio;
       status.textContent = 'OpenCode · ' + atual.nome;
-      if (aberto) garantirView();
+      if (aberto) {
+        if (view) {
+          // O painel já estava aberto: carrega a página do OpenCode na mesma webview.
+          prontos.delete(view);
+          try { view.loadURL(atual.urlCarga); } catch {}
+        } else garantirView();
+      }
       return true;
     }).catch((err) => {
-      abrindoOpenCode = null;
+      abrindoOpenCode = null; abrindoOpenCodeSessao = '';
       status.textContent = 'Não consegui abrir o OpenCode.';
       avisarCerebro('Não consegui abrir o OpenCode' + (err && err.message ? ': ' + err.message : '.'));
       if (aberto && !view) fechar();
@@ -237,6 +248,16 @@
     if (pendente) { avisarCerebro('O Gemini abre quando a tarefa atual terminar.'); return; }
     const site = SITES[cerebro] || SITES.claude;
     if (!site.local) abrirGemini();
+  });
+  // Resultado de tarefa do OpenCode: em vez do painel genérico, abre o espelho do OpenCode na sessão da tarefa.
+  api.on('opencode-resultado', (dados) => {
+    const sessao = dados && dados.sessao ? String(dados.sessao) : '';
+    if (cerebro !== 'opencode' && SITES.opencode) escolherCerebro('opencode');
+    const site = SITES[cerebro];
+    if (!site || !site.local) return;
+    abrir();
+    if (view && site.urlCarga) return; // o espelho já está aberto: a própria página mostra a resposta ao vivo
+    abrirOpenCode(sessao, true);
   });
   api.on('cerebro-liberar', () => {
     if (SITES[cerebro] && SITES[cerebro].local) {

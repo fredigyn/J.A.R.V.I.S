@@ -406,13 +406,15 @@ async function askPermission(req) {
   return response === 1 ? 'once' : 'reject';
 }
 
-// Painel de resultado do cérebro OpenCode local: aparece no orbe quando a tarefa termina, com a resposta e os arquivos alterados.
+// Entrega do resultado do cérebro OpenCode local: em vez do painel genérico de texto, abre o painel com a
+// página espelhada do OpenCode (na sessão da tarefa), que mostra a resposta e os arquivos ao vivo.
 function mostrarPainelResultado(dados, semTimer = false) {
   if (!semTimer) ultimoResultadoOpenCode = dados;
   if (!orb || orb.isDestroyed() || !orb.isVisible()) return;
   if (pedidosImagem.size) return; // não derruba uma imagem sendo criada; o resultado segue no HUD
-  if (navegadorAberto) toOrb('painel-fechar');
-  toOrb('task-result', semTimer ? { ...dados, semTimer: true } : dados);
+  const sessao = (dados && dados.sessao) || store.get('sessionId') || '';
+  if (resultadoAberto) toOrb('resultado-fechar');
+  toOrb('opencode-resultado', { sessao });
 }
 
 // Data e hora curtas em pt-BR para a linha de origem do painel (ex.: "27/12/2026, 17:19").
@@ -447,6 +449,7 @@ async function painelUltimaConversaOpenCode() {
   const quando = dataHoraCurta(conv.updated);
   return {
     tag: 'ÚLTIMA CONVERSA',
+    sessao: conv.sessionId,
     task: conv.task || conv.sessionTitle || 'Conversa anterior do OpenCode',
     info: [conv.sessionTitle, quando ? 'última resposta em ' + quando : ''].filter(Boolean).join(' · '),
     text: conv.text,
@@ -484,7 +487,7 @@ async function delegate(call, tarefaPronta) {
     ultimoDelegate = { task, hora: Date.now() };
     log('cérebro resposta', String(result).slice(0, 3000));
     if (info.cerebro === 'opencode') {
-      painelResultado = { task: task.slice(0, 200), text: String(result).slice(0, 6000), files: Array.isArray(info.arquivos) ? info.arquivos : [] };
+      painelResultado = { sessao: info.sessao || '', task: task.slice(0, 200), text: String(result).slice(0, 6000), files: Array.isArray(info.arquivos) ? info.arquivos : [] };
     }
     lidoDireto = lidosDireto.has(info.id);
     if (lidoDireto) {
@@ -685,12 +688,13 @@ function registerIpc() {
   // Clique no painel do cérebro no HUD com o OpenCode ativo: reabre o resultado da última tarefa ou,
   // se ainda não houve tarefa nesta execução do Jarvis, mostra a última conversa salva no OpenCode.
   // Página do OpenCode para o painel do navegador: endereço do servidor local com o login e a sessão do Jarvis.
-  ipcMain.handle('opencode:web', async (e) => {
+  ipcMain.handle('opencode:web', async (e, opts) => {
     if (!from(orb, e)) return { ok: false, erro: 'Origem inválida.' };
     try {
       const server = await opencode.connect();
       const base = String(server.url || '').replace(/\/+$/, '');
-      let sessionId = store.get('sessionId') || '';
+      const pedida = opts && typeof opts.sessionId === 'string' ? opts.sessionId.trim() : '';
+      let sessionId = pedida || store.get('sessionId') || '';
       if (sessionId) {
         try { await withTimeout(opencode.messages(sessionId), 4000); }
         catch { sessionId = ''; }
