@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Cria o atalho 'Jarvis' na Area de Trabalho na primeira execucao do app."""
+"""Cria o atalho 'J.A.R.V.I.S' na Area de Trabalho na primeira execucao do app."""
 from __future__ import annotations
 
 import os
@@ -12,7 +12,7 @@ VBS_ATALHO = BASE_DIR / "Criar icone do Jarvis.vbs"
 
 def _marca() -> Path:
     appdata = os.environ.get("APPDATA") or (Path.home() / "AppData" / "Roaming")
-    return Path(appdata) / "Jarvis-leve" / "atalho-criado.txt"
+    return Path(appdata) / "Jarvis-leve" / "atalho-jarvis-criado.txt"
 
 
 def garantir_na_primeira_vez() -> bool:

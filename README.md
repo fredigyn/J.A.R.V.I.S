@@ -38,8 +38,8 @@ Para usar também o cérebro ChatGPT é preciso ter o Google Chrome instalado (o
    (se a variável já existir no ambiente do Windows, o `.env` é opcional)
 3. Dê dois cliques em `iniciar_jarvis.bat`. Na primeira execução ele:
    - cria o `.venv` usando Python 3.11 e instala as dependências (pode demorar alguns minutos);
-   - cria automaticamente o atalho **Jarvis** na **Área de Trabalho**.
-4. Daí em diante, use o atalho **Jarvis** da Área de Trabalho.
+   - cria automaticamente o atalho **J.A.R.V.I.S** na **Área de Trabalho**.
+4. Daí em diante, use o atalho **J.A.R.V.I.S** da Área de Trabalho.
    - Se o atalho não aparecer (ou for apagado), dê dois cliques em `Criar icone do Jarvis.vbs`.
 
 ## Como usar
@@ -77,7 +77,7 @@ Para usar também o cérebro ChatGPT é preciso ter o Google Chrome instalado (o
 | `avatar.html`        | Avatar flutuante (gerado a partir do `Reator jarvis.html`)             |
 | `requirements.txt`   | Dependências Python                                                    |
 | `iniciar_jarvis.bat` | Inicializador de um clique (venv + dependências + execução)            |
-| `atalho.py`          | Cria o atalho "Jarvis" na Área de Trabalho na primeira execução        |
+| `atalho.py`          | Cria o atalho "J.A.R.V.I.S" na Área de Trabalho na primeira execução   |
 | `Criar icone do Jarvis.vbs` | Cria o atalho manualmente (usado pelo `atalho.py` em modo silencioso) |
 | `jarvis.log`         | Log da execução (criado ao rodar)                                      |
 

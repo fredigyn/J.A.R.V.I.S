@@ -41,7 +41,7 @@ Assistente de voz para Windows: Python + PyWebView (janelas) + Gemini Live (voz)
 ### 1. Ligar, instalar, atalho
 - `iniciar_jarvis.bat` chama o `.vbs` (sem janela preta), que volta ao `.bat`: cria `.venv` (Python 3.11), instala e roda `main.py`.
 - Mudou `requirements.txt`? Troque o nome `.deps_v2` no `.bat` (ex.: `.deps_v3`), senão nada é reinstalado.
-- `Criar icone do Jarvis.vbs`: atalho na área de trabalho (aceita `--silencioso`, usado pelo `atalho.py`). `atalho.py`: cria o atalho uma única vez, na primeira execução do app (marca em `%APPDATA%\Jarvis-leve\atalho-criado.txt`). `windows_inicio.py`: "Iniciar com o Windows".
+- `Criar icone do Jarvis.vbs`: cria o atalho `J.A.R.V.I.S.lnk` na área de trabalho (aceita `--silencioso`, usado pelo `atalho.py`). `atalho.py`: cria o atalho uma única vez, na primeira execução do app (marca em `%APPDATA%\Jarvis-leve\atalho-jarvis-criado.txt`). `windows_inicio.py`: "Iniciar com o Windows".
 - `README.md`: instruções de instalação; listar Node.js, OpenCode Desktop + CLI (`npm install -g @opencode/cli`) e Python 3.11 como pré-requisitos.
 - Falha na instalação: ver `%TEMP%\jarvis-deps-install.log`.
 
@@ -101,7 +101,7 @@ Partes, na ordem do arquivo (buscar pelo texto):
 - A função `enviar_para_opencode` serve para **qualquer** cérebro, apesar do nome.
 
 ## Onde ficam os dados
-- `%APPDATA%\Jarvis-leve\`: `ajustes.json`, `estado.json`, `painel-config.json`, `posicao-reator.json`, `tamanho-reator.json`, `atalho-criado.txt`.
+- `%APPDATA%\Jarvis-leve\`: `ajustes.json`, `estado.json`, `painel-config.json`, `posicao-reator.json`, `tamanho-reator.json`, `atalho-jarvis-criado.txt`.
 - O app ainda cria dentro da pasta: `.venv`, `jarvis.log`, `camadas_salvas.js` e `__pycache__` (todos fora do GitHub pelo `.gitignore`).
 
 ## Antes de terminar

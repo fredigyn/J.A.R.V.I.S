@@ -1,4 +1,4 @@
-' Cria o icone do Jarvis na area de trabalho. Coloque este arquivo na pasta do Jarvis e de dois cliques.
+' Cria o icone J.A.R.V.I.S na area de trabalho. Coloque este arquivo na pasta do Jarvis e de dois cliques.
 ' Com "--silencioso" (usado na primeira execucao do app): nao mostra mensagens.
 Option Explicit
 Dim shell, fso, pasta, atalho, silencioso
@@ -16,7 +16,7 @@ If Not fso.FileExists(fso.BuildPath(pasta, "iniciar_jarvis.vbs")) Then
 End If
 
 On Error Resume Next
-Set atalho = shell.CreateShortcut(fso.BuildPath(shell.SpecialFolders("Desktop"), "Jarvis.lnk"))
+Set atalho = shell.CreateShortcut(fso.BuildPath(shell.SpecialFolders("Desktop"), "J.A.R.V.I.S.lnk"))
 atalho.TargetPath = shell.ExpandEnvironmentStrings("%SystemRoot%\System32\wscript.exe")
 atalho.Arguments = Chr(34) & fso.BuildPath(pasta, "iniciar_jarvis.vbs") & Chr(34)
 atalho.WorkingDirectory = pasta
@@ -28,4 +28,4 @@ If Err.Number <> 0 Then
 End If
 On Error GoTo 0
 
-If Not silencioso Then MsgBox "Pronto! O icone Jarvis esta na area de trabalho.", 64, "Jarvis"
+If Not silencioso Then MsgBox "Pronto! O icone J.A.R.V.I.S esta na area de trabalho.", 64, "J.A.R.V.I.S"

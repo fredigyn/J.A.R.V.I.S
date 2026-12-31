@@ -718,7 +718,7 @@ def main() -> int:
 
     with contextlib.suppress(Exception):
         if atalho.garantir_na_primeira_vez():
-            _log("[JARVIS] atalho 'Jarvis' criado na Área de Trabalho.")
+            _log("[JARVIS] atalho 'J.A.R.V.I.S' criado na Área de Trabalho.")
 
     if not config.AVATAR_HTML.is_file():
         _log(f"[JARVIS] avatar.html não encontrado em: {config.AVATAR_HTML}")
