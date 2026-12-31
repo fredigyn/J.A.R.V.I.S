@@ -2,6 +2,14 @@
 
 Assistente pessoal por voz para Windows com avatar flutuante transparente (derivado do `Reator jarvis.html`),
 cérebro de voz **Gemini Live 4** (`gemini-4-live`) e mãos **OpenCode** (executor de tarefas no computador).
+Integra também com **ChatGPT + Claude** pelo painel de cérebros.
+
+## Vídeo de demonstração
+
+[![Jarvis 100% free e executa qualquer tarefa no PC — clique para assistir no YouTube](assets/video-capa.jpg)](https://www.youtube.com/watch?v=sjdz6Nztrhg)
+
+**Jarvis 100% free — com ChatGPT + Claude + OpenCode (DeepSeek) executando tarefas no PC.**
+Clique no botão vermelho da capa para assistir no YouTube: https://www.youtube.com/watch?v=sjdz6Nztrhg
 
 ## Antes de instalar (pré-requisitos)
 
@@ -54,6 +62,7 @@ Para usar também o cérebro ChatGPT é preciso ter o Google Chrome instalado (o
 - **Ações no computador** (arquivos, pastas, código, comandos, automações): o Gemini confirma em uma frase curta
   ("Encaminhando para o sistema, senhor") e chama a tool `enviar_para_opencode(tarefa, detalhes)`.
   O OpenCode executa em segundo plano e o resultado volta para o Gemini narrar em voz alta.
+- **Cérebros no painel:** OpenCode (DeepSeek), ChatGPT + Claude.
 
 ## Estados visuais do avatar
 
@@ -75,6 +84,7 @@ Para usar também o cérebro ChatGPT é preciso ter o Google Chrome instalado (o
 | `opencode_bridge.py` | Execução assíncrona do OpenCode CLI e resumo do resultado              |
 | `config.py`          | Configuração central (modelo, voz, janela, OpenCode) + carga do `.env` |
 | `avatar.html`        | Avatar flutuante (gerado a partir do `Reator jarvis.html`)             |
+| `assets/video-capa.jpg` | Capa do vídeo de demonstração (com botão de play)                   |
 | `requirements.txt`   | Dependências Python                                                    |
 | `iniciar_jarvis.bat` | Inicializador de um clique (venv + dependências + execução)            |
 | `atalho.py`          | Cria o atalho "J.A.R.V.I.S" na Área de Trabalho na primeira execução   |
