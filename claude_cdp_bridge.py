@@ -174,6 +174,10 @@ class ClaudeCDPBridge:
                 prompt_box = page.locator("textarea")
             prompt_box = prompt_box.last
             prompt_box.wait_for(state="visible", timeout=20000)
+            if getattr(self, "_imagem", None):
+                page.locator('input[type="file"]').first.set_input_files(
+                    {"name": "tela.jpg", "mimeType": "image/jpeg", "buffer": self._imagem})
+                page.wait_for_timeout(4000)  # espera a imagem subir
             prompt_box.click()
             page.keyboard.press("Control+A")
             page.keyboard.insert_text(prompt)
@@ -254,6 +258,15 @@ class ClaudeCDPBridge:
                     raise TimeoutError("A resposta do Claude não apareceu em até 120 segundos.")
             self._log(f"[Claude/CDP:{self.brain}] resposta capturada ({len(final_text)} chars): {final_text[:120]!r}")
             return final_text
+
+    async def enviar_imagem(self, pedido: str, jpg: bytes) -> str:
+        self._lock = self._lock or asyncio.Lock()
+        async with self._lock:
+            self._imagem = jpg
+            try:
+                return await asyncio.to_thread(self._run_sync, pedido)
+            finally:
+                self._imagem = None
 
     async def run_task(self, tarefa: str, detalhes: str = "") -> str:
         tarefa = (tarefa or "").strip()

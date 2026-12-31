@@ -12,6 +12,18 @@ AREA = (0.130, 0.194, 0.875, 0.937)
 _u = ctypes.WinDLL("user32")
 _dwm = ctypes.WinDLL("dwmapi")
 _PROC = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+_u.SetWindowPos.argtypes = [wintypes.HWND, wintypes.HWND, ctypes.c_int, ctypes.c_int,
+                            ctypes.c_int, ctypes.c_int, wintypes.UINT]
+_u.SetWindowPos.restype = wintypes.BOOL
+_u.GetForegroundWindow.restype = wintypes.HWND
+_u.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+_u.GetWindowThreadProcessId.restype = wintypes.DWORD
+_u.AttachThreadInput.argtypes = [wintypes.DWORD, wintypes.DWORD, wintypes.BOOL]
+_u.AttachThreadInput.restype = wintypes.BOOL
+_u.BringWindowToTop.argtypes = [wintypes.HWND]
+_u.BringWindowToTop.restype = wintypes.BOOL
+_u.SetForegroundWindow.argtypes = [wintypes.HWND]
+_u.SetForegroundWindow.restype = wintypes.BOOL
 _janelas_por_chave = {}
 _urls_por_chave = {}
 _trava_opencode = threading.Lock()
@@ -55,6 +67,38 @@ def _existente(nome):
                  if nome.lower() in t.lower() and not t.endswith("Google Chrome")), None)
 
 
+def _trazer_para_frente(h):
+    """Deixa a janela acima das outras e ativa.
+
+    O Windows bloqueia o foco vindo de processo em segundo plano; por isso sobe
+    a janela ao topo por um instante e liga a thread atual à do primeiro plano.
+    """
+    h = wintypes.HWND(int(h.value) if hasattr(h, "value") else int(h))
+    try:
+        # HWND_TOPMOST e, em seguida, HWND_NOTOPMOST: fica acima das comuns.
+        _u.SetWindowPos(h, wintypes.HWND(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0040)
+        _u.SetWindowPos(h, wintypes.HWND(-2), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0040)
+    except Exception:
+        pass
+    try:
+        _u.ShowWindow(h, 5)  # SW_SHOW
+    except Exception:
+        pass
+    try:
+        fg = _u.GetForegroundWindow()
+        fg_thread = _u.GetWindowThreadProcessId(wintypes.HWND(fg), None) if fg else 0
+        meu = ctypes.windll.kernel32.GetCurrentThreadId()
+        ligou = bool(fg_thread and fg_thread != meu and _u.AttachThreadInput(meu, fg_thread, True))
+        try:
+            _u.BringWindowToTop(h)
+            _u.SetForegroundWindow(h)
+        finally:
+            if ligou:
+                _u.AttachThreadInput(meu, fg_thread, False)
+    except Exception:
+        pass
+
+
 def _encaixar(h):
     h = wintypes.HWND(h)
     try:
@@ -76,7 +120,7 @@ def _encaixar(h):
     ja = (fora.left, fora.top, fora.right, fora.bottom)
     if max(abs(a - b) for a, b in zip(ja, (x, y, x2, y2))) > 2:  # ja no lugar: nao mexe
         _u.SetWindowPos(h, None, x, y, x2 - x, y2 - y, 0x0004)
-    _u.SetForegroundWindow(h)
+    _trazer_para_frente(h)
 
 
 def encaixar(nome, antes=(), espera=10.0, chave=None):
@@ -136,8 +180,9 @@ def abrir_site(url, nome, perfil=None, chave=None, porta=None):
 
 
 def _opencode_servidor():
-    """Descobre o servidor local do OpenCode ou inicia `opencode serve` na porta 4097.
+    """Descobre o servidor local do OpenCode (serviço em segundo plano).
 
+    Se o serviço não estiver respondendo, pede ao próprio CLI para iniciá-lo.
     Devolve (url_base, senha).
     """
     import base64, json, urllib.request
@@ -153,21 +198,23 @@ def _opencode_servidor():
         if not any(c[0] == u for c in candidatos):
             candidatos.append((u, pwd or ""))
 
-    if state_dir.is_dir():
-        for f in sorted(state_dir.iterdir()):
-            if f.suffix == ".json" and (f.name.startswith("service") or f.name.startswith("server")):
-                try:
-                    rec = json.loads(f.read_text(encoding="utf-8"))
-                    add(rec.get("url") or (rec.get("urls") or [None])[0], rec.get("password", ""))
-                except Exception:
-                    pass
-    try:
-        cfg = json.loads((cfg_dir / "service.json").read_text(encoding="utf-8"))
-    except Exception:
-        cfg = {}
-    for port in (cfg.get("port"), 28894, 49374, 4096, 4097):
-        if port:
-            add(f"http://127.0.0.1:{port}", cfg.get("password", ""))
+    def ler_candidatos():
+        candidatos.clear()
+        if state_dir.is_dir():
+            for f in sorted(state_dir.iterdir()):
+                if f.suffix == ".json" and (f.name.startswith("service") or f.name.startswith("server")):
+                    try:
+                        rec = json.loads(f.read_text(encoding="utf-8"))
+                        add(rec.get("url") or (rec.get("urls") or [None])[0], rec.get("password", ""))
+                    except Exception:
+                        pass
+        try:
+            cfg = json.loads((cfg_dir / "service.json").read_text(encoding="utf-8"))
+        except Exception:
+            cfg = {}
+        for port in (cfg.get("port"), 28894, 49374, 4096, 4097):
+            if port:
+                add(f"http://127.0.0.1:{port}", cfg.get("password", ""))
 
     def probe(url, pwd):
         try:
@@ -183,24 +230,38 @@ def _opencode_servidor():
         except Exception:
             return False
 
-    for url, pwd in candidatos:
-        if probe(url, pwd):
-            return url, pwd
+    def procurar():
+        for url, pwd in list(candidatos):
+            if probe(url, pwd):
+                return url, pwd
+        return None
 
-    import opencode_bridge
-    cmd = [*opencode_bridge._resolve_cli(config.OPENCODE_CLI), "serve", "--hostname", "127.0.0.1", "--port", "4097"]
-    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
-    subprocess.Popen(
-        cmd,
-        stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-        creationflags=flags,
-    )
+    ler_candidatos()
+    achado = procurar()
+    if achado:
+        return achado
+
+    # O serviço pode estar reiniciando: pede ao CLI para subir o serviço em
+    # segundo plano e tenta de novo (não cria servidor avulso com senha).
+    try:
+        import opencode_bridge
+        cmd = [*opencode_bridge._resolve_cli(config.OPENCODE_CLI), "service", "start"]
+        flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
+        subprocess.run(
+            cmd,
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            timeout=15, creationflags=flags,
+        )
+    except Exception:
+        pass
     fim = time.monotonic() + 8.0
     while time.monotonic() < fim:
-        if probe("http://127.0.0.1:4097", ""):
-            return "http://127.0.0.1:4097", ""
-        time.sleep(0.2)
-    return "http://127.0.0.1:4097", ""
+        ler_candidatos()
+        achado = procurar()
+        if achado:
+            return achado
+        time.sleep(0.4)
+    return candidatos[0] if candidatos else ("http://127.0.0.1:4097", "")
 
 
 def _opencode_ultima_sessao(base="", pwd=""):

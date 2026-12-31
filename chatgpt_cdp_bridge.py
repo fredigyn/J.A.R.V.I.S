@@ -196,6 +196,10 @@ class ChatGPTCDPBridge:
             prompt_box = prompt_box.last
             prompt_box.wait_for(state="visible", timeout=20000)
             # fill() falha ou corta linhas no editor atual do ChatGPT: foca e digita de uma vez.
+            if getattr(self, "_imagem", None):
+                page.locator('input[type="file"]').first.set_input_files(
+                    {"name": "tela.jpg", "mimeType": "image/jpeg", "buffer": self._imagem})
+                page.wait_for_timeout(4000)  # espera a imagem subir
             prompt_box.click()
             page.keyboard.press("Control+A")  # substitui algum rascunho esquecido na caixa
             page.keyboard.insert_text(prompt)
@@ -306,6 +310,15 @@ class ChatGPTCDPBridge:
             self._maximize(browser, page)
         self._log("[ChatGPT/CDP] navegador dedicado aberto pelo painel.")
         return True
+    async def enviar_imagem(self, pedido: str, jpg: bytes) -> str:
+        self._lock = self._lock or asyncio.Lock()
+        async with self._lock:
+            self._imagem = jpg
+            try:
+                return await asyncio.to_thread(self._run_sync, pedido)
+            finally:
+                self._imagem = None
+
     async def run_task(self, tarefa: str, detalhes: str = "") -> str:
         tarefa = (tarefa or "").strip()
         detalhes = (detalhes or "").strip()

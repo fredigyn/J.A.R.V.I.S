@@ -107,3 +107,26 @@ Partes, na ordem do arquivo (buscar pelo texto):
 ## Antes de terminar
 - `python -m py_compile arquivo.py` para conferir o que mudou e apagar o `__pycache__`.
 - Se mudou a organização do projeto, atualizar este guia.
+
+
+## 12. Temperatura da CPU (sensor auxiliar)
+
+- O painel de sistema obtém a temperatura da CPU por meio de um processo auxiliar separado: `cpu_sensor_helper.py`.
+- O auxiliar usa **LibreHardwareMonitor** (DLL em `tools/LibreHardwareMonitor/LibreHardwareMonitorLib.dll`) e `pythonnet` para ler os sensores do processador.
+- Ele mantém um servidor HTTP somente local em `127.0.0.1:8125`, rota `/temp`. O acesso é protegido pelo cabeçalho interno `X-Jarvis-Token`; **nunca copiar nem expor o token em documentação, logs ou respostas**.
+- `extras.py` consulta esse serviço e fornece o valor ao endpoint do painel `http://127.0.0.1:8124/api/sistema` (campo `tempCpu`).
+- **Diagnóstico confirmado nesta instalação (i9-13900H):** quando o auxiliar é iniciado sem elevação, o LibreHardwareMonitor identifica a CPU, mas os valores de temperatura vêm como `None`. Iniciado com permissão de administrador, passou a ler normalmente; teste confirmou **57 °C** no serviço auxiliar e **57 °C** na API do painel.
+- **Solução operacional:** iniciar somente `cpu_sensor_helper.py` com elevação (UAC/Executar como administrador), usando o Python do ambiente do projeto:
+  `C:\\J.A.R.V.I.S\\.venv\\Scripts\\python.exe`
+  com o script:
+  `C:\\J.A.R.V.I.S\\cpu_sensor_helper.py`.
+  Não é necessário executar o Jarvis inteiro como administrador.
+- Diagnóstico rápido:
+  1. Verificar se a porta local **8125** está em escuta.
+  2. Consultar `http://127.0.0.1:8125/temp` com o cabeçalho de autenticação interno (não registrar nem exibir seu valor).
+  3. Confirmar se `tempCpu` contém número, não `null`.
+  4. Conferir também `http://127.0.0.1:8124/api/sistema` e o campo `tempCpu`.
+  5. Se necessário, consultar `%LOCALAPPDATA%\\Jarvis-leve\\cpu-sensor.log`.
+- O auxiliar atualiza a leitura aproximadamente a cada **2 segundos**.
+- **Persistência após reiniciar o Windows ainda não foi configurada.** O processo foi iniciado manualmente com elevação para resolver o problema; só criar tarefa agendada ou inicialização automática mediante pedido explícito do usuário.
+- A solução foi validada sem reinstalar dependências, restaurar arquivos do GitHub, modificar o código do projeto ou encerrar os processos principais do Jarvis/servidor de voz.

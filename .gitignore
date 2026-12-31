@@ -1,7 +1,28 @@
-.env
+﻿.env
+.env.*
+!.env.example
+!.env.template
 .venv/
 __pycache__/
 *.pyc
 *.log
-camadas_salvas.js
 *.bak
+camadas_salvas.js
+
+# Perfis locais dos navegadores: contem sessoes e logins dos cerebros
+chrome-perfil*/
+**/chrome-perfil*/
+
+# Credenciais e configuracoes locais: nunca publicar valores secretos
+secrets/
+**/secrets/
+credentials/
+**/credentials/
+*secret*
+**/*secret*
+*credential*
+**/*credential*
+*api_key*
+**/*api_key*
+*token*
+**/*token*

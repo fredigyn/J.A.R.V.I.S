@@ -17,6 +17,7 @@ import os
 import re
 import shutil
 import subprocess
+import tempfile
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -108,7 +109,7 @@ class OpenCodeBridge:
         self.ultima_sessao: str = ""
 
     # -- construção de comando -------------------------------------------------
-    def _build_command(self, prompt: str, server_url: str = "") -> list[str]:
+    def _build_command(self, prompt: str, server_url: str = "", files: Optional[list[str]] = None) -> list[str]:
         cmd = [*_resolve_cli(config.OPENCODE_CLI), "run", "--format", "json"]
         if server_url:
             cmd += ["--server", server_url]
@@ -120,6 +121,9 @@ class OpenCodeBridge:
             cmd += ["--model", self.model]
         if config.OPENCODE_AUTO_APPROVE:
             cmd += ["--auto"]
+        if files:
+            for arq in files:
+                cmd += ["--file", str(arq)]
         cmd += list(config.OPENCODE_EXTRA_ARGS)
         cmd += [prompt]
         return cmd
@@ -135,7 +139,23 @@ class OpenCodeBridge:
         return tarefa
 
     # -- execução ----------------------------------------------------------------
-    async def run_task(self, tarefa: str, detalhes: str = "") -> OpenCodeResult:
+    async def enviar_imagem(self, pedido: str, jpg: bytes) -> str:
+        """Salva o print em pasta temporária, anexa ao OpenCode e apaga depois."""
+        fd, tmp_path = tempfile.mkstemp(prefix="jarvis-tela-", suffix=".jpg")
+        try:
+            with os.fdopen(fd, "wb") as arq:
+                arq.write(jpg)
+            res = await self.run_task(pedido, files=[tmp_path])
+            if not res.ok:
+                raise RuntimeError(res.error or res.summary or "falha ao enviar imagem ao OpenCode")
+            return res.summary
+        finally:
+            try:
+                os.unlink(tmp_path)
+            except OSError:
+                pass
+
+    async def run_task(self, tarefa: str, detalhes: str = "", files: Optional[list[str]] = None) -> OpenCodeResult:
         """Roda uma tarefa no OpenCode e devolve o resultado resumido."""
         if self._lock is None:
             self._lock = asyncio.Lock()
@@ -147,7 +167,7 @@ class OpenCodeBridge:
         async with self._lock:
             self.em_andamento = tarefa
             try:
-                res = await self._run_locked(tarefa, detalhes or "")
+                res = await self._run_locked(tarefa, detalhes or "", files=files)
             finally:
                 self.em_andamento = ""
             if res.session_id:
@@ -164,20 +184,13 @@ class OpenCodeBridge:
                 self.historico = self.historico[-15:]
             return res
 
-    async def _run_locked(self, tarefa: str, detalhes: str) -> OpenCodeResult:
+    async def _run_locked(self, tarefa: str, detalhes: str, files: Optional[list[str]] = None) -> OpenCodeResult:
         prompt = self._compose_prompt(tarefa, detalhes)
-        server_url, server_pwd = "", ""
-        try:
-            import janela_cerebro
-            server_url, server_pwd = await asyncio.to_thread(janela_cerebro._opencode_servidor)
-        except Exception:
-            server_url, server_pwd = "", ""
-        cmd = self._build_command(prompt, server_url=server_url)
+        # Sem "--server": o CLI usa o serviço em segundo plano do OpenCode, que
+        # cuida da própria autenticação (e o inicia se estiver parado).
+        cmd = self._build_command(prompt, files=files)
         env = os.environ.copy()
         env.setdefault("PYTHONIOENCODING", "utf-8")
-        if server_pwd:
-            env["OPENCODE_PASSWORD"] = server_pwd
-            env["OPENCODE_SERVER_PASSWORD"] = server_pwd
 
         popen_kwargs: dict = {}
         if os.name == "nt":

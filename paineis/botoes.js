@@ -16,7 +16,67 @@
     const resultado = api('calar');
     Promise.resolve(resultado).finally(() => setTimeout(() => parar.classList.remove('parando'), 450));
   };
-  el('vt-botao').onclick = async () => { if (!window.pywebview) return; nota('Olhando a tela...'); const r = await pywebview.api.ver_tela(); if (!r.ok) nota(r.mensagem); };
+  let audio;
+  const somCamera = () => {
+    audio = audio || new AudioContext();
+    if (audio.state === 'suspended') audio.resume();
+    const t0 = audio.currentTime;
+
+    // 1) Foco/varredura futurista enquanto a lente gira e fecha (0.00s -> 0.72s)
+    const sweep = audio.createOscillator();
+    const sweepGain = audio.createGain();
+    sweep.type = 'sine';
+    sweep.frequency.setValueAtTime(340, t0);
+    sweep.frequency.exponentialRampToValueAtTime(1180, t0 + 0.68);
+    sweepGain.gain.setValueAtTime(0.0001, t0);
+    sweepGain.gain.linearRampToValueAtTime(0.08, t0 + 0.08);
+    sweepGain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.72);
+    sweep.connect(sweepGain).connect(audio.destination);
+    sweep.start(t0);
+    sweep.stop(t0 + 0.73);
+
+    // 2) Estalo metálico do obturador sincronizado com o flash (~0.74s)
+    [[0.735, 3100, 0.04, 0.55], [0.765, 1650, 0.05, 0.4]].forEach(([quando, freq, dur, ganho]) => {
+      const buf = audio.createBuffer(1, Math.floor(audio.sampleRate * dur), audio.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3.2);
+      const fonte = audio.createBufferSource();
+      const filtro = audio.createBiquadFilter();
+      const vol = audio.createGain();
+      fonte.buffer = buf;
+      filtro.type = 'bandpass';
+      filtro.frequency.value = freq;
+      filtro.Q.value = 1.4;
+      vol.gain.value = ganho;
+      fonte.connect(filtro).connect(vol).connect(audio.destination);
+      fonte.start(t0 + quando);
+    });
+
+    // 3) Pulso curto + confirmação suave tipo HUD (0.74s -> 1.05s)
+    const chime = audio.createOscillator();
+    const chimeGain = audio.createGain();
+    chime.type = 'triangle';
+    chime.frequency.setValueAtTime(1046.5, t0 + 0.74);
+    chime.frequency.exponentialRampToValueAtTime(1318.5, t0 + 0.86);
+    chimeGain.gain.setValueAtTime(0.0001, t0 + 0.74);
+    chimeGain.gain.linearRampToValueAtTime(0.09, t0 + 0.755);
+    chimeGain.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.05);
+    chime.connect(chimeGain).connect(audio.destination);
+    chime.start(t0 + 0.74);
+    chime.stop(t0 + 1.06);
+  };
+  el('vt-botao').onclick = async () => {
+    const btn = el('vt-botao');
+    btn.classList.remove('scan');
+    void btn.offsetWidth;
+    btn.classList.add('scan');
+    setTimeout(() => btn.classList.remove('scan'), 1550);
+    somCamera();
+    if (!window.pywebview) return;
+    nota('Enviando print...');
+    const r = await pywebview.api.ver_tela();
+    nota(r.mensagem);
+  };
   const menu = el('menu-cfg');
   const botaoMenu = el('vt-configuracoes');
   const fecharMenu = () => {

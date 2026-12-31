@@ -223,13 +223,35 @@ class Api:
         u.SetWindowPos.argtypes = [wintypes.HWND, wintypes.HWND] + [ctypes.c_int] * 4 + [wintypes.UINT]
         u.SetWindowPos(int(self._janela.native.Handle.ToInt64()), -1 if valor else -2, 0, 0, 0, 0, 0x0013)
 
+    async def _print_para_cerebro(self, brain):
+        import asyncio, tela
+        rt = self._rt
+        pedido = ""
+        try:
+            jpg = await asyncio.to_thread(tela.capturar)
+            if brain == "opencode":
+                resposta = await rt.bridge.enviar_imagem(pedido or ".", jpg)  # o OpenCode nao aceita texto vazio
+            elif brain == "chatgpt":
+                resposta = await rt.obter_chatgpt().enviar_imagem(pedido, jpg)
+            else:
+                resposta = await rt.obter_claude(brain).enviar_imagem(pedido, jpg)
+            rt._log(f"[tela] imagem enviada ao cerebro {brain} ({len(jpg) // 1024} KB).")
+            s = rt.session
+            if s is not None and s._ws is not None and resposta:
+                await s._send(s._ws, {"realtimeInput": {"text": "O cérebro analisou a minha tela. Conte em poucas frases: " + resposta}})
+        except Exception as exc:
+            rt._log(f"[tela] falha ao enviar ao cerebro {brain}: {exc!r}")
+
     def ver_tela(self):
         rt = self._rt
+        brain = str(rt.get_active_brain() or "").strip().lower()
+        if brain == "opencode" or brain == "chatgpt" or brain.startswith("claude"):
+            rt.submit(self._print_para_cerebro(brain))
+            return {"ok": True, "mensagem": "Print enviado ao cérebro."}
         if not rt._active or rt.session is None:
             return {"ok": False, "mensagem": "Primeiro dê dois cliques no Jarvis para conversar."}
         try:
-            rt.submit(rt.session.enviar_tela("Esta é a minha tela agora. Diga em poucas frases o que aparece "
-                                             "e avise se houver algum erro.")).result(timeout=20)
+            rt.submit(rt.session.enviar_tela("")).result(timeout=20)
         except Exception as exc:
             rt._log(f"[tela] falha: {exc}")
             return {"ok": False, "mensagem": "Não consegui ver a tela."}
