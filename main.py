@@ -709,7 +709,7 @@ def _acquire_single_instance() -> bool:
 def main() -> int:
     _setup_logging()
     _log("=" * 58)
-    _log(" J.A.R.V.I.S. — Python + PyWebView + Gemini Live 4 + OpenCode")
+    _log(" J.A.R.V.I.S. — Python + PyWebView + Gemini Live 4 + OpenCode + CLAUDE + CHAT GPT")
     _log("=" * 58)
 
     if not _acquire_single_instance():

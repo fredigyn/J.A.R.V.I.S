@@ -1,6 +1,6 @@
 # Guia para agentes de IA — Jarvis-leve
 
-Assistente de voz para Windows: Python + PyWebView (janelas) + Gemini Live (voz) + OpenCode/ChatGPT (tarefas).
+Assistente de voz para Windows: Python + PyWebView (janelas) + Gemini Live (voz) + OpenCode/ChatGPT/Claude (tarefas).
 
 **Leia só este guia, escolha a categoria e abra apenas os arquivos dela.** Procure pelo nome da função em vez de ler o arquivo inteiro.
 

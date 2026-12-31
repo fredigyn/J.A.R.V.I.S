@@ -1,4 +1,4 @@
-# J.A.R.V.I.S. — Python + PyWebView + Gemini Live 4 + OpenCode
+# J.A.R.V.I.S. — Python + PyWebView + Gemini Live 4 + OpenCode + CLAUDE + CHAT GPT
 
 Assistente pessoal por voz para Windows com avatar flutuante transparente (derivado do `Reator jarvis.html`),
 cérebro de voz **Gemini Live 4** (`gemini-4-live`) e mãos **OpenCode** (executor de tarefas no computador).

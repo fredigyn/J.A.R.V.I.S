@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-Configuração central do J.A.R.V.I.S. (Python + PyWebView + Gemini Live + OpenCode).
+Configuração central do J.A.R.V.I.S. (Python + PyWebView + Gemini Live + OpenCode + Claude + ChatGPT).
 
 Tudo o que costuma mudar fica aqui. Também é possível definir GEMINI_API_KEY e
 OPENCODE_CLI em um arquivo `.env` ao lado deste arquivo (veja `.env.example`).
