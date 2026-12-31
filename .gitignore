@@ -1,17 +1,7 @@
-﻿node_modules/
+.env
+.venv/
 __pycache__/
 *.pyc
 *.log
+camadas_salvas.js
 *.bak
-*.bak-*
-backup-*/
-.env
-.env.*
-!.env.example
-
-# Backups ficam fora do repositorio Git
-**/backups/
-
-
-# Perfil local do Chrome dedicado ao ChatGPT via CDP
-chrome-perfil/

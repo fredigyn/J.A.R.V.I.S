@@ -1,0 +1,401 @@
+/* Barra de botões no fim da tela: mutar microfone · Ver tela · cancelar tarefa.
+   O botão Ver tela tem 57 px (~1,5 cm); a varredura de scanner fica só dentro dele. */
+
+#vertela {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  z-index: 7;
+  display: flex;
+  flex-direction: column;   /* legenda em cima, botões embaixo (colados no fim da tela) */
+  align-items: center;
+  gap: 5px;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.25s ease, visibility 0s linear 0.25s;   /* some rápido */
+}
+
+/* só aparece com o Jarvis ativado (conversa ligada) e sem o painel de resultado aberto.
+   Entrada suave: espera os painéis aparecerem (1,2 s) e então vai de transparente a 100% em 1,1 s. */
+body[data-connected="true"] #vertela {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 1.1s ease 1.2s, visibility 0s linear 1.2s;
+}
+body[data-painel="aberto"] #vertela {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.2s ease, visibility 0s linear 0.2s;
+}
+
+.vt-fila { display: flex; align-items: center; gap: 16px; }
+
+.vt-caixa { position: relative; width: 57px; height: 57px; }
+
+#vt-botao {
+  position: relative;
+  display: block;
+  width: 57px;
+  height: 57px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 50%;
+  overflow: hidden;        /* a varredura fica presa dentro do círculo */
+  background: transparent;
+  cursor: pointer;
+  opacity: 0.8;
+  filter: drop-shadow(0 0 5px rgba(70, 205, 255, 0.35));
+  transition: opacity 0.18s ease, filter 0.18s ease, transform 0.12s ease;
+  -webkit-app-region: no-drag;
+}
+#vt-botao:hover { opacity: 1; filter: drop-shadow(0 0 9px rgba(90, 225, 255, 0.7)); }
+#vt-botao:active { transform: scale(0.95); }
+#vt-botao:focus-visible { outline: 2px solid rgba(130, 235, 255, 0.8); outline-offset: 2px; }
+
+.vt-lens { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.vt-iris { transform-origin: 50px 50px; }
+.vt-vidro { transform-origin: 50px 50px; }
+
+/* Se existir src/renderer/vertela.png (a arte do ícone), ela cobre o desenho; sem o arquivo, aparece o desenho. */
+.vt-foto {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: url("vertela.png") center / 100% 100% no-repeat;
+}
+
+/* linha do scanner */
+.vt-linha {
+  position: absolute;
+  left: -6%;
+  top: 0;
+  width: 112%;
+  height: 2px;
+  border-radius: 2px;
+  opacity: 0;
+  background: linear-gradient(90deg, transparent, #b8f6ff 18%, #ffffff 50%, #b8f6ff 82%, transparent);
+  box-shadow: 0 0 8px 2px rgba(70, 215, 255, 0.85), 0 -8px 13px 2px rgba(70, 215, 255, 0.3);
+  pointer-events: none;
+}
+
+/* anel que pulsa por fora */
+.vt-anel {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(110, 230, 255, 0.9);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* a linha de scanner foi trocada pela animação de obturador (ver o fim do arquivo); para voltar, use: animation: vt-varre 1.5s cubic-bezier(0.45, 0.05, 0.4, 0.95) both; */
+#vt-botao.scan .vt-linha { animation: none; }
+#vt-botao.scan .vt-iris { animation: vt-iris 1.5s ease-in-out both; }
+#vt-botao.scan .vt-vidro { animation: vt-vidro 1.5s ease-in-out both; }
+#vt-botao.scan { animation: vt-brilho 1.5s ease-in-out both; }
+.vt-caixa.scan .vt-anel { animation: vt-anel 0.9s ease-out 0.72s both; }
+
+@keyframes vt-varre {
+  0%   { transform: translateY(-3px); opacity: 0; }
+  8%   { opacity: 1; }
+  50%  { transform: translateY(58px); opacity: 1; }
+  92%  { opacity: 1; }
+  100% { transform: translateY(-3px); opacity: 0; }
+}
+@keyframes vt-iris {
+  0%   { transform: rotate(0deg) scale(1); }
+  45%  { transform: rotate(38deg) scale(0.9); }
+  100% { transform: rotate(0deg) scale(1); }
+}
+@keyframes vt-vidro {
+  0%, 100% { transform: scale(1); filter: brightness(1); }
+  50%      { transform: scale(1.18); filter: brightness(1.7); }
+}
+@keyframes vt-brilho {
+  0%, 100% { filter: drop-shadow(0 0 5px rgba(70, 205, 255, 0.35)); opacity: 0.8; }
+  50%      { filter: drop-shadow(0 0 12px rgba(110, 235, 255, 0.95)); opacity: 1; }
+}
+@keyframes vt-anel {
+  0%   { transform: scale(0.96); opacity: 0.9; }
+  100% { transform: scale(1.35); opacity: 0; }
+}
+
+/* Botões da barra com o mesmo diâmetro do botão de print: 57 px. */
+.vt-mini {
+  position: relative;
+  width: 57px;
+  height: 57px;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1.2px solid rgba(88, 214, 255, 0.7);
+  background: rgba(4, 17, 26, 0.8);
+  color: #8eeaff;
+  cursor: pointer;
+  opacity: 0.9;
+  filter: drop-shadow(0 0 4px rgba(70, 205, 255, 0.3));
+  transition: opacity 0.18s ease, filter 0.18s ease, transform 0.12s ease, border-color 0.18s ease, color 0.18s ease;
+  -webkit-app-region: no-drag;
+}
+.vt-mini svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.vt-mini:hover:not(:disabled) { opacity: 1; filter: drop-shadow(0 0 8px rgba(90, 225, 255, 0.65)); }
+.vt-mini:active:not(:disabled) { transform: scale(0.93); }
+.vt-mini:focus-visible { outline: 2px solid rgba(130, 235, 255, 0.8); outline-offset: 2px; }
+
+/* mutar: traço na diagonal e cor de aviso quando o microfone está mudo */
+.vt-corte { opacity: 0; }
+/* apertar para falar: sem traco/laranja em repouso; acende enquanto o botao esta pressionado */
+.vt-corte { opacity: 0 !important; }
+#vt-mudo.falando { color: #bff6ff; border-color: rgba(110, 235, 255, 0.95); filter: drop-shadow(0 0 10px rgba(90, 225, 255, 0.9)); opacity: 1; transform: scale(1.08); }
+
+/* Interromper: ativo durante a conversa; vermelho enquanto há tarefa em execução */
+#vt-cancelar svg { fill: currentColor; stroke: none; }
+#vt-cancelar:disabled { opacity: 0.3; cursor: default; filter: none; }
+#vertela[data-trabalhando="true"] #vt-cancelar {
+  color: #ffb4a8;
+  border-color: rgba(255, 107, 94, 0.9);
+  opacity: 1;
+  animation: vt-alerta 1.4s ease-in-out infinite;
+}
+@keyframes vt-alerta {
+  0%, 100% { filter: drop-shadow(0 0 4px rgba(255, 107, 94, 0.35)); }
+  50%      { filter: drop-shadow(0 0 11px rgba(255, 107, 94, 0.9)); }
+}
+
+/* legenda discreta em cima dos botões */
+#vt-nota {
+  min-height: 12px;
+  max-width: 220px;
+  text-align: center;
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(165, 230, 248, 0.85);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  pointer-events: none;
+}
+#vt-nota.show { opacity: 1; }
+#vt-nota.erro { color: #ffb4a8; }
+
+
+/* ====================================================================
+   Obturador: ao tirar o print a lente gira e fecha, "clica" com um flash
+   (no mesmo instante do estalo do som, ~0,74 s) e volta ao normal.
+   ==================================================================== */
+.vt-foto::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.95) 0%, rgba(150, 235, 255, 0.55) 38%, rgba(90, 210, 255, 0) 70%);
+  opacity: 0;
+  pointer-events: none;
+}
+#vt-botao.scan .vt-foto { animation: vt-obturador 1.5s cubic-bezier(0.45, 0, 0.3, 1) both; }
+#vt-botao.scan .vt-foto::after { animation: vt-flash 1.5s ease-out both; }
+
+@keyframes vt-obturador {
+  0%   { transform: rotate(0deg) scale(1);     filter: brightness(1); }
+  40%  { transform: rotate(-30deg) scale(0.9); filter: brightness(0.8); }
+  49%  { transform: rotate(-30deg) scale(0.9); filter: brightness(0.8); }
+  52%  { transform: rotate(-30deg) scale(1.06); filter: brightness(2.2); }
+  70%  { transform: rotate(8deg) scale(1);     filter: brightness(1.2); }
+  100% { transform: rotate(0deg) scale(1);     filter: brightness(1); }
+}
+@keyframes vt-flash {
+  0%, 47% { opacity: 0; }
+  51%     { opacity: 0.95; }
+  68%     { opacity: 0; }
+  100%    { opacity: 0; }
+}
+
+/* ====================================================================
+   Botões mutar e cancelar com arte própria (mudo.png e cancelar.png).
+   O tamanho continua o de .vt-mini (38 px).
+   ==================================================================== */
+.vt-mini { border: 0; background: transparent; }
+.vt-mini::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: center / 100% 100% no-repeat;
+  transition: filter 0.2s ease;
+  pointer-events: none;
+}
+.vt-mini svg { position: relative; z-index: 1; }
+#vt-mudo::before { background-image: url("mudo.png"); }
+#vt-cancelar::before { background-image: url("cancelar.png"); }
+#vt-configuracoes::before { background-image: url("configuracoes.png"); background-size: 118% 118%; }
+#vt-configuracoes svg { display: none; }
+
+/* Microfone aberto: mesma área de 57 px dos demais; arte ampliada para igualar o diâmetro visual. */
+#vt-mic-aberto { box-sizing: border-box; width: 57px; height: 57px; min-width: 57px; min-height: 57px; padding: 0; color: #9cecff; opacity: .9; border: 0; filter: none; animation: none; }
+#vt-mic-aberto::before { background: url("mic-aberto.png") center / 118% 118% no-repeat; opacity: 1; transform: none; filter: brightness(1); transition: filter .18s ease; }
+#vt-mic-aberto:hover { filter: drop-shadow(0 0 8px rgba(90, 225, 255, .55)); }
+#vt-mic-aberto:hover::before { filter: brightness(1.12); }
+#vt-mic-aberto svg { display: none; }
+#vt-mic-aberto.aberto { opacity: 1; border: 0; filter: none; animation: none; }
+#vt-mic-aberto.aberto::before { opacity: 1; transform: none; animation: none; }
+#vt-mic-aberto.aberto svg { display: none; }
+
+/* Apertar para falar: opacidade total normalmente; reduzida quando o microfone aberto assume. */
+#vt-mudo { opacity: .9; transition: opacity .18s ease, filter .18s ease; }
+#vt-mudo:hover { opacity: 1; }
+#vt-mudo.modo-aberto { opacity: .6; filter: grayscale(.8) brightness(.75); }
+#vt-mudo.modo-aberto:hover { opacity: .65; }
+#vt-mudo svg path:not(.vt-corte) { display: none; }
+#vt-mudo svg { width: 30px; height: 30px; stroke-width: 2.6; filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.9)); }
+#vt-mudo.falando { color: #ffffff; }
+#vt-mudo.falando::before { filter: brightness(1.35) saturate(1.3); }
+
+/* Interromper: a arte já traz o X; disponível durante a conversa */
+#vt-cancelar svg { display: none; }
+#vt-cancelar:not(:disabled) { opacity: .9; }
+#vt-cancelar:disabled { opacity: 0.3; }
+#vt-cancelar:disabled::before { filter: grayscale(0.85) brightness(0.7); }
+
+/* Realce de seleção: somente o LED/halo aumenta; o desenho e o tamanho permanecem iguais. */
+#vt-mudo.falando,
+#vt-mic-aberto.aberto,
+#vertela[data-trabalhando="true"] #vt-cancelar,
+#vt-configuracoes.selecionado {
+  filter: drop-shadow(0 0 5px rgba(70, 215, 255, .85))
+          drop-shadow(0 0 11px rgba(70, 215, 255, .72));
+}
+#vt-mudo.falando::before,
+#vt-mic-aberto.aberto::before,
+#vertela[data-trabalhando="true"] #vt-cancelar::before,
+#vt-configuracoes.selecionado::before {
+  filter: brightness(1.65) saturate(1.25)
+          drop-shadow(0 0 5px rgba(100, 230, 255, .95));
+}
+/* O botão de parar usa o mesmo azul-ciano: sem alerta vermelho ou pulsação contínua. */
+#vertela[data-trabalhando="true"] #vt-cancelar {
+  color: #c5f7ff;
+  border-color: transparent;
+  animation: none;
+}
+#vt-botao.scan {
+  animation: vt-brilho-selecionado 1.5s ease-in-out both;
+}
+@keyframes vt-brilho-selecionado {
+  0%, 100% { filter: drop-shadow(0 0 5px rgba(70, 205, 255, .4)); opacity: .85; }
+  50% { filter: drop-shadow(0 0 10px rgba(100, 230, 255, .95))
+                  drop-shadow(0 0 17px rgba(70, 205, 255, .75)); opacity: 1; }
+}
+
+/* botões sem imagem */
+.vt-mini.sem-arte { background: rgba(4,17,26,.85); border: 1.5px solid rgba(88,214,255,.8); color: #8eeaff; }
+.vt-mini.sem-arte::before { display: none; }
+#vertela .vt-mini.sem-arte svg { display: block; width: 26px; height: 26px; }
+#vertela .vt-mini.sem-arte svg path:not(.vt-corte) { display: inline; }
+#vertela #vt-cancelar.sem-arte svg { fill: currentColor; stroke: none; }
+
+/* ajustes */
+#menu-cfg {
+  min-width: 248px;
+  padding: 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: linear-gradient(160deg, rgba(8, 25, 38, 0.96), rgba(3, 11, 19, 0.97));
+  border: 1px solid rgba(68, 178, 224, 0.58);
+  border-radius: 12px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.68), 0 0 18px rgba(56, 190, 240, 0.16);
+}
+#menu-cfg .menu-cat {
+  margin: 5px 4px 2px;
+  padding-bottom: 3px;
+  border-bottom: 1px solid rgba(72, 186, 232, 0.22);
+  color: #7ee8ff;
+  font: 600 10px/1.2 "Segoe UI", sans-serif;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+#menu-cfg .menu-cat:first-child { margin-top: 1px; }
+#menu-cfg button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  text-align: left;
+  background: rgba(11, 38, 56, 0.86);
+  color: #d8f5ff;
+  border: 1px solid rgba(44, 108, 140, 0.85);
+  border-radius: 7px;
+  padding: 7px 11px;
+  cursor: pointer;
+  font: 13px "Segoe UI", sans-serif;
+  transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+#menu-cfg button:hover {
+  background: rgba(20, 66, 94, 0.94);
+  border-color: rgba(110, 225, 255, 0.8);
+  box-shadow: 0 0 10px rgba(70, 215, 255, 0.22);
+}
+#menu-cfg button.m-sair:hover {
+  border-color: rgba(255, 130, 130, 0.7);
+  color: #ffd8d8;
+}
+#menu-cfg .m-ico {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: #7ee8ff;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 4px rgba(100, 225, 255, 0.35));
+}
+#menu-cfg button.m-sair:hover .m-ico { stroke: #ff9c9c; }
+#aj-caixa { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); z-index:41; width:420px; max-height:80vh; overflow:auto; box-sizing:border-box; padding:18px 20px; background:linear-gradient(155deg,#0a1d2c,#030b13); border:1px solid #3c9ac0; border-radius:12px; color:#d8f5ff; font:14px "Segoe UI",sans-serif; }
+#aj-caixa[hidden], #aj-caixa [hidden] { display:none; }
+#aj-caixa header { display:flex; justify-content:space-between; align-items:center; letter-spacing:.14em; color:#8fe7ff; }
+#aj-caixa label { display:block; margin:12px 0; }
+#aj-caixa input, #aj-caixa textarea, #aj-caixa select { display:block; width:100%; box-sizing:border-box; margin-top:5px; padding:8px; background:#071725; color:#d8f5ff; border:1px solid #376c85; border-radius:6px; font:inherit; resize:vertical; }
+#aj-caixa button { padding:7px 14px; background:#0b2638; color:#d8f5ff; border:1px solid #4387a4; border-radius:6px; cursor:pointer; }
+#aj-caixa footer { display:flex; justify-content:flex-end; }
+#aj-caixa small, .aj-msg { color:#8fb9ca; }
+.aj-msg { min-height:20px; margin:8px 0; }
+
+.aj-tam { display:flex; align-items:center; gap:9px; padding:4px 11px 2px; color:#d8f5ff; font:13px "Segoe UI",sans-serif; }
+.aj-tam span { flex:1; }
+#menu-cfg .aj-tam button { width:36px; height:30px; padding:0; justify-content:center; font-size:17px; }
+
+/* Modo repouso: nenhum botao na tela. O menu abre com o botao direito no reator. */
+
+/* Realce de estado dos controles â€” referÃªncia visual do Jarvis Electron */
+#vt-mudo.falando,
+#vt-mic-aberto.aberto,
+#vt-configuracoes.selecionado,
+#vt-cancelar.parando,
+#vertela[data-trabalhando="true"] #vt-cancelar {
+  opacity: 1 !important;
+  filter: drop-shadow(0 0 5px rgba(90, 225, 255, .95))
+          drop-shadow(0 0 12px rgba(65, 205, 255, .85))
+          drop-shadow(0 0 20px rgba(65, 205, 255, .45)) !important;
+}
+#vt-mudo.falando::before,
+#vt-mic-aberto.aberto::before,
+#vt-configuracoes.selecionado::before,
+#vt-cancelar.parando::before,
+#vertela[data-trabalhando="true"] #vt-cancelar::before {
+  filter: brightness(1.55) saturate(1.35) !important;
+}
+#vt-mudo.falando { transform: scale(1.04); }
+#vt-mic-aberto.aberto,
+#vt-configuracoes.selecionado { transform: scale(1.03); }
+/* Area transparente extra para o halo dos botoes nao ser cortado. Mantem os botoes na mesma posicao visual. */
+#vertela { box-sizing: content-box; padding: 26px 30px 26px; bottom: -11px; }
+

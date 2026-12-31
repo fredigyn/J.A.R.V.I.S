@@ -1,0 +1,310 @@
+# -*- coding: utf-8 -*-
+"""Abre o site do cerebro em janela sem abas, encaixada no centro da moldura do Jarvis."""
+import ctypes, os, subprocess, threading, time, webbrowser
+from ctypes import wintypes
+from pathlib import Path
+from urllib.parse import urlencode
+
+import config
+
+# Posicao como fracao da tela: esquerda, topo, direita, base (ajuste aqui o tamanho).
+AREA = (0.130, 0.194, 0.875, 0.937)
+_u = ctypes.WinDLL("user32")
+_dwm = ctypes.WinDLL("dwmapi")
+_PROC = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+_janelas_por_chave = {}
+_urls_por_chave = {}
+_trava_opencode = threading.Lock()
+
+
+def janelas():
+    """Janelas visiveis do Chrome: {hwnd: titulo}."""
+    achadas = {}
+
+    def ver(h, _):
+        classe, titulo = ctypes.create_unicode_buffer(64), ctypes.create_unicode_buffer(256)
+        _u.GetClassNameW(wintypes.HWND(h), classe, 64)
+        _u.GetWindowTextW(wintypes.HWND(h), titulo, 256)
+        if classe.value == "Chrome_WidgetWin_1" and titulo.value and _u.IsWindowVisible(wintypes.HWND(h)):
+            achadas[h] = titulo.value
+        return True
+
+    _u.EnumWindows(_PROC(ver), 0)
+    return achadas
+
+
+def _retangulo():
+    largura, altura = _u.GetSystemMetrics(0), _u.GetSystemMetrics(1)
+    return tuple(round(f * t) for f, t in zip(AREA, (largura, altura, largura, altura)))
+
+
+def argumentos():
+    """Faz o Chrome ja nascer no tamanho certo (ele usa pixels logicos)."""
+    escala = _u.GetDpiForSystem() / 96
+    x, y, x2, y2 = (v / escala for v in _retangulo())
+    return [
+        f"--window-position={round(x)},{round(y)}",
+        f"--window-size={round(x2 - x)},{round(y2 - y)}",
+        "--force-dark-mode",
+    ]
+
+
+def _existente(nome):
+    # janela sem abas nao tem o final " - Google Chrome" no titulo
+    return next((h for h, t in janelas().items()
+                 if nome.lower() in t.lower() and not t.endswith("Google Chrome")), None)
+
+
+def _encaixar(h):
+    h = wintypes.HWND(h)
+    try:
+        _dwm.DwmSetWindowAttribute(h, 20, ctypes.byref(ctypes.c_int(1)), ctypes.sizeof(ctypes.c_int))
+    except Exception:
+        pass
+    if _u.IsZoomed(h) or _u.IsIconic(h):  # so restaura se precisar (restaurar anima a janela)
+        _u.ShowWindow(h, 9)
+        time.sleep(0.15)
+    x, y, x2, y2 = _retangulo()
+    # compensa a borda invisivel que o Windows coloca em volta das janelas
+    fora, visivel = wintypes.RECT(), wintypes.RECT()
+    _u.GetWindowRect(h, ctypes.byref(fora))
+    if _dwm.DwmGetWindowAttribute(h, 9, ctypes.byref(visivel), ctypes.sizeof(visivel)) == 0:
+        x -= visivel.left - fora.left
+        y -= visivel.top - fora.top
+        x2 += fora.right - visivel.right
+        y2 += fora.bottom - visivel.bottom
+    ja = (fora.left, fora.top, fora.right, fora.bottom)
+    if max(abs(a - b) for a, b in zip(ja, (x, y, x2, y2))) > 2:  # ja no lugar: nao mexe
+        _u.SetWindowPos(h, None, x, y, x2 - x, y2 - y, 0x0004)
+    _u.SetForegroundWindow(h)
+
+
+def encaixar(nome, antes=(), espera=10.0, chave=None):
+    """Encaixa a janela nova (ou a ja aberta) cujo titulo tenha o nome."""
+    fim = time.monotonic() + espera
+    while time.monotonic() < fim:
+        novas = [h for h, t in janelas().items() if h not in antes and nome.lower() in t.lower()
+                 and not t.endswith("Google Chrome")]  # nunca mexe no seu Chrome normal
+        h = novas[0] if novas else (None if chave else _existente(nome))
+        if h:
+            _encaixar(h)
+            if chave:
+                _janelas_por_chave[chave] = h
+            return True
+        time.sleep(0.02)  # ajusta assim que a janela aparece
+    return False
+
+
+def _janela_viva(h):
+    return bool(h and _u.IsWindow(wintypes.HWND(h)) and _u.IsWindowVisible(wintypes.HWND(h)))
+
+
+def fechar_janela(chave):
+    """Fecha a janela do cérebro para liberar RAM sem apagar o perfil/login."""
+    h = _janelas_por_chave.pop(chave, None)
+    _urls_por_chave.pop(chave, None)
+    if not _janela_viva(h):
+        return False
+    _u.PostMessageW(wintypes.HWND(h), 0x0010, 0, 0)  # WM_CLOSE
+    return True
+
+
+def abrir_site(url, nome, perfil=None, chave=None, porta=None):
+    """Claude, Gemini e OpenCode: reaproveita a janela aberta ou cria uma sem abas."""
+    if chave:
+        h = _janelas_por_chave.get(chave)
+        if _janela_viva(h):
+            _encaixar(h)
+            return True
+    h = _existente(nome) if not chave else None
+    if h:
+        _encaixar(h)
+        return True
+    chrome = config.CHATGPT_CHROME_EXE
+    if not os.path.isfile(chrome):
+        webbrowser.open(url)
+        return False
+    antes = set(janelas())
+    args = [chrome, "--app=" + url, *argumentos()]
+    if porta:
+        args.extend([f"--remote-debugging-port={porta}", "--remote-debugging-address=127.0.0.1"])
+    if perfil:
+        Path(perfil).mkdir(parents=True, exist_ok=True)
+        args.append(f"--user-data-dir={perfil}")
+    subprocess.Popen(args)
+    return encaixar(nome, antes, chave=chave)
+
+
+def _opencode_servidor():
+    """Descobre o servidor local do OpenCode ou inicia `opencode serve` na porta 4097.
+
+    Devolve (url_base, senha).
+    """
+    import base64, json, urllib.request
+    home = Path.home()
+    state_dir = Path(os.environ.get("XDG_STATE_HOME") or (home / ".local" / "state")) / "opencode"
+    cfg_dir = Path(os.environ.get("XDG_CONFIG_HOME") or (home / ".config")) / "opencode"
+    candidatos = []
+
+    def add(url, pwd=""):
+        if not url:
+            return
+        u = str(url).rstrip("/").replace("//0.0.0.0", "//127.0.0.1")
+        if not any(c[0] == u for c in candidatos):
+            candidatos.append((u, pwd or ""))
+
+    if state_dir.is_dir():
+        for f in sorted(state_dir.iterdir()):
+            if f.suffix == ".json" and (f.name.startswith("service") or f.name.startswith("server")):
+                try:
+                    rec = json.loads(f.read_text(encoding="utf-8"))
+                    add(rec.get("url") or (rec.get("urls") or [None])[0], rec.get("password", ""))
+                except Exception:
+                    pass
+    try:
+        cfg = json.loads((cfg_dir / "service.json").read_text(encoding="utf-8"))
+    except Exception:
+        cfg = {}
+    for port in (cfg.get("port"), 28894, 49374, 4096, 4097):
+        if port:
+            add(f"http://127.0.0.1:{port}", cfg.get("password", ""))
+
+    def probe(url, pwd):
+        try:
+            req = urllib.request.Request(url + "/api/info", headers={"Accept": "application/json"})
+            if pwd:
+                tok = base64.b64encode(f"opencode:{pwd}".encode()).decode()
+                req.add_header("Authorization", "Basic " + tok)
+            with urllib.request.urlopen(req, timeout=0.8) as r:
+                if r.status != 200:
+                    return False
+                info = json.loads(r.read().decode("utf-8", "replace") or "{}")
+                return isinstance(info, dict) and ("version" in info or "urls" in info)
+        except Exception:
+            return False
+
+    for url, pwd in candidatos:
+        if probe(url, pwd):
+            return url, pwd
+
+    import opencode_bridge
+    cmd = [*opencode_bridge._resolve_cli(config.OPENCODE_CLI), "serve", "--hostname", "127.0.0.1", "--port", "4097"]
+    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
+    subprocess.Popen(
+        cmd,
+        stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        creationflags=flags,
+    )
+    fim = time.monotonic() + 8.0
+    while time.monotonic() < fim:
+        if probe("http://127.0.0.1:4097", ""):
+            return "http://127.0.0.1:4097", ""
+        time.sleep(0.2)
+    return "http://127.0.0.1:4097", ""
+
+
+def _opencode_ultima_sessao(base="", pwd=""):
+    """ID da conversa mais recente do OpenCode (ou '' se não houver)."""
+    import base64, json, urllib.request
+    if not base:
+        base, pwd = _opencode_servidor()
+    try:
+        req = urllib.request.Request(
+            base + "/api/session?parentID=null&archived=false&order=desc&limit=1",
+            headers={"Accept": "application/json"},
+        )
+        if pwd:
+            tok = base64.b64encode(f"opencode:{pwd}".encode()).decode()
+            req.add_header("Authorization", "Basic " + tok)
+        with urllib.request.urlopen(req, timeout=3) as r:
+            dados = json.loads(r.read().decode("utf-8", "replace") or "{}")
+        itens = dados.get("data") if isinstance(dados, dict) else dados
+        if isinstance(itens, list) and itens:
+            sid = str(itens[0].get("id") or "")
+            if sid.startswith("ses_"):
+                return sid
+    except Exception:
+        pass
+    return ""
+
+
+def _opencode_url(session_id="", base="", pwd=None):
+    """Endereço da interface web do OpenCode com login e sessão (quando houver)."""
+    if not base:
+        base, pwd = _opencode_servidor()
+    elif pwd is None:
+        pwd = ""
+    params = []
+    if pwd:
+        params.append(("password", pwd))
+    if session_id:
+        params.append(("session", session_id))
+    query = ("?" + urlencode(params)) if params else ""
+    return base + "/" + query
+
+
+def abrir_opencode(session_id=None):
+    """Abre a interface web nativa do OpenCode encaixada no centro da tela,
+    na sessão pedida (ou na última conversa salva)."""
+    with _trava_opencode:
+        base, pwd = _opencode_servidor()
+        sessao = str(session_id or "").strip()
+        if not sessao:
+            sessao = _opencode_ultima_sessao(base, pwd)
+        url = _opencode_url(sessao, base, pwd)
+        h = _janelas_por_chave.get("opencode")
+        if _janela_viva(h):
+            if _urls_por_chave.get("opencode") == url:
+                _encaixar(h)
+                return True
+            # A janela está em outra sessão: fecha e reabre na sessão pedida.
+            fechar_janela("opencode")
+            fim = time.monotonic() + 4.0
+            while time.monotonic() < fim and _janela_viva(h):
+                time.sleep(0.05)
+        perfil = str(Path(config.CHATGPT_PROFILE_DIR).parent / "chrome-perfil-opencode")
+        ok = abrir_site(url, "OpenCode", perfil=perfil, chave="opencode")
+        if ok:
+            _urls_por_chave["opencode"] = url
+        return ok
+
+
+def abrir_chatgpt():
+    """Abre o painel do ChatGPT pelo mesmo fluxo rápido do Gemini/Cloud.
+
+    Mantém o perfil dedicado e a porta CDP para a integração futura,
+    sem esperar a ponte responder para mostrar a janela.
+    """
+    h = _janelas_por_chave.get("chatgpt")
+    if _janela_viva(h):
+        _encaixar(h)
+        return True
+    h = _existente("ChatGPT")
+    if h:
+        _janelas_por_chave["chatgpt"] = h
+        _encaixar(h)
+        return True
+
+    chrome = config.CHATGPT_CHROME_EXE
+    if not os.path.isfile(chrome):
+        webbrowser.open("https://chatgpt.com")
+        return False
+
+    from pathlib import Path
+    perfil = Path(config.CHATGPT_PROFILE_DIR)
+    perfil.mkdir(parents=True, exist_ok=True)
+    antes = set(janelas())
+    args = [
+        chrome,
+        *argumentos(),
+        "--remote-debugging-port=9222",
+        "--remote-debugging-address=127.0.0.1",
+        f"--user-data-dir={perfil}",
+        "--app=https://chatgpt.com",
+    ]
+    flags = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+    if os.name == "nt":
+        flags |= getattr(subprocess, "DETACHED_PROCESS", 0)
+    subprocess.Popen(args, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                     stderr=subprocess.DEVNULL, creationflags=flags)
+    return encaixar("ChatGPT", antes, espera=10.0, chave="chatgpt")

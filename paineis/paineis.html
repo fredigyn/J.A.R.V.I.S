@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="pt-BR" style="background:transparent"><head><meta charset="utf-8">
+<link rel="stylesheet" href="avatar-rosto.css"><link rel="stylesheet" href="painel-cerebros.css"><link rel="stylesheet" href="tela.css">
+<style>
+html,body{background:transparent!important;margin:0;overflow:hidden}
+#barra2{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:6px;padding:6px;background:#06131d;border:1px solid #2c6c8c;border-radius:10px;z-index:20}
+#barra2 button{background:#0b2233;color:#bff6ff;border:1px solid #58d6ff;border-radius:7px;padding:7px 12px;cursor:pointer;font:13px "Segoe UI"}
+#barra2 button.on{background:#b3541e}
+</style></head><body data-state="off" data-connected="false" data-muted="true">
+<div id="paineis-sistema"><div class="col esq" id="col-esq"></div><div class="col dir" id="col-dir"></div></div>
+<div id="menu-paineis" role="menu"></div>
+<div id="vertela" data-trabalhando="false">
+      <div id="vt-nota" role="status" aria-live="polite"></div>
+      <div class="vt-fila">
+        <button id="vt-mudo" class="vt-mini" type="button" data-nome="Aperte para falar" title="Aperte para falar" aria-label="Aperte para falar">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 14.5a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v5.5a3 3 0 0 0 3 3Z"/>
+            <path d="M6.5 11.5a5.5 5.5 0 0 0 11 0M12 17v3.5M9 20.5h6"/>
+            <path class="vt-corte" d="M4.5 4.5l15 15"/>
+          </svg>
+        </button>
+
+        <button id="vt-mic-aberto" class="vt-mini" type="button" data-nome="Ativar microfone aberto" title="Ativar microfone aberto" aria-label="Ativar microfone aberto" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 10v4M7 6v12M11 9v6M15 4v16M19 8v8M22 10v4"/>
+          </svg>
+        </button>
+
+        <div class="vt-caixa">
+          <button id="vt-botao" type="button" data-nome="Ver tela" title="Ver tela (clique ou Tab)" aria-label="Ver tela">
+            <svg class="vt-lens" viewBox="0 0 100 100" aria-hidden="true">
+              <defs>
+                <radialGradient id="vt-vidro" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#8ff3ff"/><stop offset=".45" stop-color="#1c8fc0"/><stop offset="1" stop-color="#062236"/></radialGradient>
+                <linearGradient id="vt-lamina" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a9c1cf"/><stop offset="1" stop-color="#2a4151"/></linearGradient>
+              </defs>
+              <circle cx="50" cy="50" r="48" fill="#04111a" fill-opacity=".78"/>
+              <circle cx="50" cy="50" r="46" fill="none" stroke="#58d6ff" stroke-width="1.2" stroke-opacity=".9"/>
+              <circle cx="50" cy="50" r="42" fill="none" stroke="#7fe6ff" stroke-width="3" stroke-dasharray="0.8 2.6" stroke-opacity=".55"/>
+              <path d="M50 3.5v5M50 91.5v5M3.5 50h5M91.5 50h5" stroke="#ff9a2e" stroke-width="1.8" stroke-linecap="round"/>
+              <circle cx="50" cy="50" r="35" fill="#05131d" stroke="#2c6c8c" stroke-width="1.5"/>
+              <g class="vt-iris" fill="url(#vt-lamina)" stroke="#071a26" stroke-width=".8">
+                <path d="M50 17L77 33L58 53Z"/>
+                <path d="M50 17L77 33L58 53Z" transform="rotate(45 50 50)"/>
+                <path d="M50 17L77 33L58 53Z" transform="rotate(90 50 50)"/>
+                <path d="M50 17L77 33L58 53Z" transform="rotate(135 50 50)"/>
+                <path d="M50 17L77 33L58 53Z" transform="rotate(180 50 50)"/>
+                <path d="M50 17L77 33L58 53Z" transform="rotate(225 50 50)"/>
+                <path d="M50 17L77 33L58 53Z" transform="rotate(270 50 50)"/>
+                <path d="M50 17L77 33L58 53Z" transform="rotate(315 50 50)"/>
+              </g>
+              <circle class="vt-vidro" cx="50" cy="50" r="15" fill="url(#vt-vidro)" stroke="#4fe3ff" stroke-width="1"/>
+              <path d="M50 38v24M38 50h24" stroke="#bff6ff" stroke-width=".8" stroke-opacity=".8"/>
+              <circle cx="50" cy="50" r="3" fill="none" stroke="#e8fcff" stroke-width=".9"/>
+            </svg>
+            <span class="vt-foto"></span>
+            <i class="vt-linha"></i>
+          </button>
+          <i class="vt-anel"></i>
+        </div>
+
+        <button id="vt-cancelar" class="vt-mini" type="button" data-nome="Interromper fala e cancelar pedido (Esc)" title="Interromper fala do Jarvis e cancelar pedido em andamento (Esc)" aria-label="Interromper fala e cancelar pedido">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="7" y="7" width="10" height="10" rx="1.8"/>
+          </svg>
+        </button>
+
+        <button id="vt-configuracoes" class="vt-mini" type="button" data-nome="Configurações" title="Configurações" aria-label="Abrir menu de configurações">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Z"/><path d="m19.4 13.5 1.1.9-1.1 1.9-1.4-.5a7.7 7.7 0 0 1-1.4.8l-.2 1.5h-2.2l-.4-1.4a7.7 7.7 0 0 1-1.6 0l-.7 1.3-2-.9.3-1.5a7.7 7.7 0 0 1-1.1-1.2l-1.5.2-.8-2.1 1.3-.8a7.7 7.7 0 0 1 0-1.6l-1.2-.9.9-2 1.5.4a7.7 7.7 0 0 1 1.2-1.1l-.2-1.5 2.1-.8.8 1.3a7.7 7.7 0 0 1 1.6 0l.9-1.2 2 .9-.4 1.5a7.7 7.7 0 0 1 1.1 1.2l1.5-.2.8 2.1-1.3.8a7.7 7.7 0 0 1 0 1.6Z"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div id="menu-cfg" hidden style="position:fixed;left:50%;bottom:110px;transform:translateX(-50%);z-index:30">
+  <!-- TODOS os itens do menu de configurações ficam aqui -->
+  <div class="menu-cat">Sistema e IA</div>
+  <button data-aj="personalidade"><svg class="m-ico" viewBox="0 0 24 24"><path d="M12 3l1.9 4.5L18.5 9l-4.6 1.5L12 15l-1.9-4.5L5.5 9l4.6-1.5L12 3z"/><path d="M5 18l.8 1.7L7.5 20.5l-1.7.8L5 23l-.8-1.7-1.7-.8 1.7-.8L5 18z"/></svg><span>Personalidade</span></button>
+  <button data-aj="apis"><svg class="m-ico" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M21 2l-9.6 9.6"/><path d="M15.5 7.5l3 3L21 8l-3-3"/></svg><span>APIs</span></button>
+  <button data-aj="servidor"><svg class="m-ico" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/><path d="M8 22h8"/></svg><span>Servidor de voz</span></button>
+  <button id="escolher-paineis" type="button" aria-expanded="false"><svg class="m-ico" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg><span>Escolher painéis ▾</span></button>
+  <div id="lista-paineis" hidden></div>
+  <style>#lista-paineis{position:fixed;z-index:31;display:flex;flex-direction:column;gap:4px;min-width:190px;max-width:240px;padding:7px;background:#06131d;border:1px solid #2c6c8c;border-radius:8px;box-shadow:0 5px 18px #0009}#lista-paineis[hidden]{display:none!important}#lista-paineis button{text-align:left;white-space:normal}</style>
+  <div class="menu-cat">Personalizar Reator</div>
+  <button data-x="camadas"><svg class="m-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/></svg><span>Camadas, tamanho e velocidades</span></button>
+  <div class="aj-tam"><svg class="m-ico" viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg><span>Reator</span><button data-tam="-1" title="Diminuir reator">−</button><button data-tam="1" title="Aumentar reator">+</button></div>
+  <div class="menu-cat">Aplicativo</div>
+  <button data-x="windows"><svg class="m-ico" viewBox="0 0 24 24"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="M12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/></svg><span class="m-txt">Iniciar com o Windows</span></button>
+  <button data-a="sair" class="m-sair"><svg class="m-ico" viewBox="0 0 24 24"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><path d="M12 2v10"/></svg><span>Sair</span></button>
+</div><style>#menu-cfg[hidden]{display:none!important}</style>
+<div id="cfg-painel" hidden style="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:40;width:min(420px,90vw);padding:18px 20px;background:linear-gradient(155deg,#0a1d2c,#030b13);border:1px solid #3c9ac0;border-radius:12px;box-shadow:0 0 35px #001a2c;color:#d8f5ff;font:14px 'Segoe UI',sans-serif">
+ <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px"><strong style="letter-spacing:.16em;color:#8fe7ff">CONFIGURAÇÕES DO JARVIS</strong><button id="cfg-fechar" type="button">✕</button></div>
+ <label style="display:block;margin:12px 0">Cérebro ativo<select id="cfg-brain" style="display:block;width:100%;margin-top:5px;padding:8px;background:#071725;color:#d8f5ff;border:1px solid #376c85;border-radius:5px"><option value="chatgpt">ChatGPT</option><option value="claude">Claude 1</option><option value="claude-2">Claude 2</option><option value="claude-3">Claude 3</option><option value="claude-4">Claude 4</option><option value="claude-5">Claude 5</option><option value="opencode">OpenCode</option><option value="gemini">Gemini Live</option></select></label>
+ <label style="display:flex;gap:9px;align-items:center;margin:13px 0"><input id="cfg-mic" type="checkbox"> Manter microfone aberto continuamente</label>
+ <div id="cfg-status" style="min-height:18px;color:#8fb9ca;font-size:12px;margin:10px 0"></div>
+ <div style="display:flex;justify-content:flex-end;gap:8px"><button id="cfg-browser" type="button">Abrir cérebro</button><button id="cfg-salvar" type="button">Salvar</button></div>
+</div>
+<style>#cfg-painel[hidden]{display:none!important}#cfg-painel button{padding:7px 12px;border:1px solid #4387a4;border-radius:6px;background:#0b2638;color:#d8f5ff;cursor:pointer}#cfg-painel button:hover{background:#17425a}#cfg-painel input{accent-color:#43c7f2}</style>
+<script src="avatar-paineis.js"></script><script src="painel-cerebros.js"></script>
+<script>
+// Recorta a janela no formato dos painéis: o resto da tela continua clicável.
+// O arrasto chama window.__recortarPaineis() para o recorte acompanhar o mouse na hora,
+// em vez de esperar a verificação periódica (antes o painel ficava cortado até 0,5 s).
+let recAntes = '', recEnviando = false, recPendente = false, recAgendado = false;
+function medirRecorte() {
+  // Durante o arrasto a janela fica inteira (sem recorte), para o painel nao aparecer cortado.
+  if (document.querySelector('.arrastando')) return [[0, 0, innerWidth, innerHeight].map(v => Math.round(v * devicePixelRatio))];
+  const r = [];
+  for (const el of document.querySelectorAll('.col > *, #paineis-sistema > *:not(.col), .cb-logo, #cb-menu.aberto, #vertela button, #vt-nota, #menu-cfg, #lista-paineis, #menu-paineis, body > div:not(#paineis-sistema):not(#vertela)')) {
+    const c = el.getBoundingClientRect(), s = getComputedStyle(el);
+    if (c.width < 5 || c.height < 5 || s.display === 'none' || s.visibility === 'hidden' || s.opacity === '0' || c.width * c.height > innerWidth * innerHeight * 0.6) continue;
+    const m = el.closest('#vertela') ? 28 : (el.id === 'pn-cerebro' || el.classList.contains('cb-logo') || el.id === 'menu-cfg' ? 16 : 6);  // folga maior nos botoes, menu e logo do cerebro
+    r.push([c.left - m, c.top - m, c.right + m, c.bottom + m].map(v => Math.round(v * devicePixelRatio)));
+  }
+  return r;
+}
+async function recortarAgora() {
+  if (!window.pywebview || !pywebview.api || !pywebview.api.recortar) return;
+  if (recEnviando) { recPendente = true; return; }
+  const r = medirRecorte();
+  if (!r.length) r.push([0, 0, 1, 1]);  // nada visivel: nao deixar area invisivel bloqueando cliques
+  const t = JSON.stringify(r);
+  if (t === recAntes) return;
+  recAntes = t; recEnviando = true;
+  try { await pywebview.api.recortar(r); } catch (e) { recAntes = ''; }
+  recEnviando = false;
+  if (recPendente) { recPendente = false; recortarAgora(); }
+}
+window.__recortarPaineis = () => {
+  recortarAgora();
+  if (recAgendado) return;
+  recAgendado = true;
+  requestAnimationFrame(() => { recAgendado = false; recortarAgora(); });
+};
+setInterval(recortarAgora, 400);
+</script><script src="botoes.js"></script><script src="configuracoes.js"></script><script src="ajustes.js"></script></body></html>
