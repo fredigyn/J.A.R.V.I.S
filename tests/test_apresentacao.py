@@ -70,11 +70,11 @@ class TestVolumeApresentacao(unittest.TestCase):
         dados = main._aplicar_volume_apresentacao(self._chunk(), tocados, sr)
         return struct.unpack("<h", dados[:2])[0]
 
-    def test_cheio_ate_6s_depois_25_e_10(self):
-        self.assertEqual(self._amplitude(0), 10000)       # inicio: 100%
-        self.assertEqual(self._amplitude(4000), 10000)    # 4s: ainda cheio
-        self.assertEqual(self._amplitude(6000), 2500)     # 6s: 25%
-        self.assertEqual(self._amplitude(10000), 2500)    # 10s: segue 25%
+    def test_cheio_ate_6s_depois_20_e_10(self):
+        self.assertEqual(self._amplitude(0), 4000)        # inicio: 40%
+        self.assertEqual(self._amplitude(4000), 4000)     # 4s: ainda 40%
+        self.assertEqual(self._amplitude(6000), 2000)     # 6s: 20%
+        self.assertEqual(self._amplitude(10000), 2000)    # 10s: segue 20%
         self.assertEqual(self._amplitude(15000), 1000)    # 15s: 10%
         self.assertEqual(self._amplitude(20000), 1000)    # depois: segue 10%
 

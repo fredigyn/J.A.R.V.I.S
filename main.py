@@ -187,20 +187,21 @@ class UiBridge:
 # Runtime asyncio (Gemini Live + OpenCode) em thread própria
 # ---------------------------------------------------------------------------
 def _aplicar_volume_apresentacao(dados: bytes, tocados: int, sample_rate: int) -> bytes:
-    """Volume do som de apresentacao: cheio ate ~5s, 25% aos 6s, 10% aos 15s (transicoes de 1s)."""
+    """Volume do som de apresentacao: 40% ate ~5s, 20% aos 6s, 10% aos 15s (transicoes de 1s)."""
     if sample_rate <= 0:
         return dados
     t = tocados / sample_rate
-    t25 = config.APRESENTACAO_VOL_25_APOS_S
+    t20 = config.APRESENTACAO_VOL_20_APOS_S
     t10 = config.APRESENTACAO_VOL_10_APOS_S
-    if t < t25 - 1.0:
-        fator = 1.0
-    elif t < t25:
-        fator = 1.0 - 0.75 * (t - (t25 - 1.0))
+    inicial = config.APRESENTACAO_VOL_INICIAL
+    if t < t20 - 1.0:
+        fator = inicial
+    elif t < t20:
+        fator = inicial - (inicial - 0.20) * (t - (t20 - 1.0))
     elif t < t10 - 1.0:
-        fator = 0.25
+        fator = 0.20
     elif t < t10:
-        fator = 0.25 - 0.15 * (t - (t10 - 1.0))
+        fator = 0.20 - 0.10 * (t - (t10 - 1.0))
     else:
         fator = 0.10
     if fator >= 1.0:

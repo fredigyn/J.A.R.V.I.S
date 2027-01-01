@@ -2212,7 +2212,7 @@ html:not(.editor-mode) .reactor-wrapper{width:min(88vw,88vh)!important;height:mi
           const audio = sfxCache[mode];
           audio.currentTime = 0;
           audio.loop = (mode === "trabalhando");
-          audio.volume = mode === "repouso" ? 0.82 : mode === "trabalhando" ? 0.72 : 0.88;
+          audio.volume = mode === "repouso" ? 0.4 : mode === "trabalhando" ? 0.25 : 0.4;
           const p = audio.play();
           if (p && typeof p.catch === "function") p.catch(() => {});
           activeAudio = audio;

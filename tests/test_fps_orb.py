@@ -26,6 +26,9 @@ class TestFpsOrb(unittest.TestCase):
     def test_repouso_segue_24(self):
         self.assertIn("(window.__jarvisFpsRepouso || 24)", self.html)
 
+    def test_volumes_dos_sons_de_animacao(self):
+        self.assertIn('mode === "repouso" ? 0.4 : mode === "trabalhando" ? 0.25 : 0.4', self.html)
+
     def test_cache_pausa_invalida_na_troca_de_modo(self):
         self.assertIn("cachePausa = new WeakMap()", self.html)
         self.assertIn('attributeFilter: ["class"]', self.html)

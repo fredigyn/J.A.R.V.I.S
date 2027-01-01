@@ -122,7 +122,8 @@ CHATGPT_PROFILE_DIR: str = os.environ.get("JARVIS_CHATGPT_PROFILE", str(_APPDATA
 # Som de apresentacao ao ligar a voz (WAV 24 kHz mono em %APPDATA%; sem o arquivo, nao toca).
 APRESENTACAO_SOM_ARQUIVO: Path = _APPDATA_JARVIS / "som-apresentacao.wav"
 APRESENTACAO_SOM_PADRAO: bool = True
-APRESENTACAO_VOL_25_APOS_S: float = 6.0   # volume cai para 25% apos este tempo de musica
+APRESENTACAO_VOL_INICIAL: float = 0.4      # volume nos segundos iniciais (fração do original)
+APRESENTACAO_VOL_20_APOS_S: float = 6.0   # volume cai para 20% apos este tempo de musica
 APRESENTACAO_VOL_10_APOS_S: float = 15.0  # e para 10% depois deste (ate o fim do trecho)
 
 # Diretório de trabalho onde as tarefas do OpenCode rodam (caminhos relativos partem daqui).
