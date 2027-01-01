@@ -114,11 +114,12 @@ Partes, na ordem do arquivo (buscar pelo texto):
 ## 12. Temperatura da CPU (sensor auxiliar)
 
 - O painel de sistema obtém a temperatura da CPU por meio de um processo auxiliar separado: `cpu_sensor_helper.py`.
-- O auxiliar usa **LibreHardwareMonitor** (DLL em `tools/LibreHardwareMonitor/LibreHardwareMonitorLib.dll`) e `pythonnet` para ler os sensores do processador. A pasta `tools/` guarda só as 11 DLLs de runtime que a biblioteca carrega (lista travada em `tests/test_repo_limpo.py`) — o `.exe` da interface gráfica, `.pdb`, `.xml` e idiomas foram removidos; não restaurar sem precisar.
+- O auxiliar usa **LibreHardwareMonitor** (DLL em `tools/LibreHardwareMonitor/LibreHardwareMonitorLib.dll`) e `pythonnet` para ler os sensores do processador. A pasta `tools/` guarda só as 11 DLLs de runtime que a biblioteca carrega (lista travada em `tests/test_repo_limpo.py`) — o `.exe` da interface gráfica, `.pdb`, `.xml` e idiomas foram removidos; não restaurar sem precisar. Os removidos estão, até o usuário mandar apagar, em `Downloads\backup-jarvis\2027-01-01-tools-librehardwaremonitor\` (fora do repo) — se o sensor quebrar após o corte, restaurar de lá.
 - Ele mantém um servidor HTTP somente local em `127.0.0.1:8125`, rota `/temp`. O acesso é protegido pelo cabeçalho interno `X-Jarvis-Token`; **nunca copiar nem expor o token em documentação, logs ou respostas**.
 - `extras.py` consulta esse serviço e fornece o valor ao endpoint do painel `http://127.0.0.1:8124/api/sistema` (campo `tempCpu`).
 - **Diagnóstico confirmado nesta instalação (i9-13900H):** quando o auxiliar é iniciado sem elevação, o LibreHardwareMonitor identifica a CPU, mas os valores de temperatura vêm como `None`. Iniciado com permissão de administrador, passou a ler normalmente; teste confirmou **57 °C** no serviço auxiliar e **57 °C** na API do painel.
-- **Solução operacional:** iniciar somente `cpu_sensor_helper.py` com elevação (UAC/Executar como administrador), usando o Python do ambiente do projeto:
+- **Solução operacional (persistência configurada):** a tarefa agendada **`JarvisLeveCpuSensor`** (gatilho de logon, `RunLevel Highest`, `Interactive`, ação `.venv\Scripts\pythonw.exe cpu_sensor_helper.py`) sobe o sensor ao entrar no Windows. Para reiniciar, `Stop-ScheduledTask`/`Start-ScheduledTask -TaskName JarvisLeveCpuSensor` (dispensa UAC). A ponte `Downloads\Consertar_Temperatura_CPU.bat` (fora do repo, pede administrador) faz o caminho completo: para a tarefa antiga, reinstala a ação, inicia a tarefa e testa o `/temp` com o token lido do DPAPI — nenhum valor no arquivo.
+- Manual alternativo: iniciar somente `cpu_sensor_helper.py` com elevação (UAC/Executar como administrador), usando o Python do ambiente do projeto:
   `C:\\J.A.R.V.I.S\\.venv\\Scripts\\python.exe`
   com o script:
   `C:\\J.A.R.V.I.S\\cpu_sensor_helper.py`.
@@ -130,5 +131,5 @@ Partes, na ordem do arquivo (buscar pelo texto):
   4. Conferir também `http://127.0.0.1:8124/api/sistema` e o campo `tempCpu`.
   5. Se necessário, consultar `%LOCALAPPDATA%\\Jarvis-leve\\cpu-sensor.log`.
 - O auxiliar atualiza a leitura aproximadamente a cada **2 segundos**.
-- **Persistência após reiniciar o Windows ainda não foi configurada.** O processo foi iniciado manualmente com elevação para resolver o problema; só criar tarefa agendada ou inicialização automática mediante pedido explícito do usuário.
+- **Persistência:** configurada pela tarefa `JarvisLeveCpuSensor` (gatilho de logon, ver acima) — não é mais manual como era no diagnóstico original.
 - A solução foi validada sem reinstalar dependências, restaurar arquivos do GitHub, modificar o código do projeto ou encerrar os processos principais do Jarvis/servidor de voz.
