@@ -18,6 +18,7 @@
     const b = e.target.closest('[data-x]');
     if (!b) return;
     if (b.dataset.x === 'windows') mostrarWin(await pywebview.api.iniciar_windows(true));
+    else if (b.dataset.x === 'desmontar') { menu.hidden = true; await pywebview.api.desmontar_reator(); }
     else { menu.hidden = true; await pywebview.api.abrir_camadas(); }
   });
 
@@ -37,6 +38,28 @@
     if (!menu.hidden && window.pywebview && pywebview.api.na_frente) { naFrente = true; pywebview.api.na_frente(true); }
     if (window.__recortarPaineis) window.__recortarPaineis();
   });
+
+  // O menu abre ao lado direito do reator (nunca em cima dele); se nao couber, vai para a esquerda.
+  let reposicionando = false;
+  const aoLadoDoReator = async () => {
+    if (menu.hidden || reposicionando || !window.pywebview || !pywebview.api.reator_retangulo) return;
+    reposicionando = true;
+    try {
+      const r = await pywebview.api.reator_retangulo();
+      if (!r || menu.hidden) return;
+      const x0 = r.x - window.screenX, y0 = r.y - window.screenY, gap = 12;
+      let left = x0 + r.largura + gap;
+      if (left + menu.offsetWidth > innerWidth - 4) left = x0 - menu.offsetWidth - gap;
+      const meio = y0 + r.altura / 2;
+      Object.assign(menu.style, {
+        transform: 'none', bottom: 'auto',
+        left: Math.max(4, left) + 'px',
+        top: Math.max(4, Math.min(meio - menu.offsetHeight / 2, innerHeight - menu.offsetHeight - 4)) + 'px',
+      });
+      if (window.__recortarPaineis) window.__recortarPaineis();
+    } catch (e) {} finally { reposicionando = false; }
+  };
+  new MutationObserver(() => { if (!menu.hidden) aoLadoDoReator(); }).observe(menu, { attributes: true, attributeFilter: ['hidden'] });
   addEventListener('blur', () => {
     menu.hidden = true;
     if (window.__recortarPaineis) window.__recortarPaineis();

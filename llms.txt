@@ -28,22 +28,28 @@
 
 1. Clone or download the repository.
 2. Copy `.env.example` to `.env` and set `GEMINI_API_KEY`.
-3. Double-click `iniciar_jarvis.bat`: it creates `.venv` with Python 3.11, installs `requirements.txt`, starts `main.py`, and creates a desktop shortcut (J.A.R.V.I.S).
+3. Double-click `iniciar_jarvis.bat`: it creates `.venv` with Python 3.11, installs the pinned `requirements-lock.txt` (reinstalls automatically when the lock changes), starts `main.py`, and creates a desktop shortcut (J.A.R.V.I.S).
 4. Double-click the reactor/avatar to start or stop the voice session; drag to move; right-click for the menu.
 
 ## Main files
 
 - `main.py` — app entry point, PyWebView window, JS/Python bridge
 - `gemini_live.py` — Gemini Live voice session and tool calls
+- `captura_audio.py` — microphone/speaker PCM audio (re-exported by `gemini_live.py`)
+- `janela_avatar.py` — avatar window transparency/geometry (re-exported by `main.py`)
+- `extras.py` — panels window, system/quotes data, local server on port 8124
+- `voz_clonada.py` — local cloned-voice server (port 8130) and Fish Audio voice
+- `cpu_sensor_helper.py` — elevated CPU temperature sensor (port 8125, LibreHardwareMonitor DLLs in `tools/`)
+- `segredos.py` — DPAPI-protected API keys and sensor token (stored outside the repo)
 - `opencode_bridge.py` — runs tasks with the OpenCode CLI
 - `chatgpt_cdp_bridge.py`, `claude_cdp_bridge.py` — ChatGPT/Claude via real Chrome (CDP)
 - `janela_cerebro.py` — opens/resizes the brain panels
 - `config.py` — central configuration (models, voice, window, paths)
-- `avatar.html`, `paineis/` — avatar UI and panels
+- `avatar.html`, `assets/avatar/` (layer images and mode sounds, as separate files), `paineis/` — avatar UI and panels
 
 ## Privacy note
 
-Personal browser profiles (`chrome-perfil*/`), `.env`, logs and local credentials are intentionally excluded from this repository by `.gitignore` and are never published.
+Personal browser profiles live outside the project at `%APPDATA%\Jarvis-leve\chrome-perfil*/`; `.env`, logs and local credentials are intentionally excluded from this repository by `.gitignore` and are never published.
 
 ## License
 

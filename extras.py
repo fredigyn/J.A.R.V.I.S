@@ -6,6 +6,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import gemini_live
+import segredos
 
 PASTA = Path(__file__).resolve().parent / "paineis"
 OCULTO = getattr(subprocess, "CREATE_NO_WINDOW", 0)
@@ -68,7 +69,14 @@ def _gpu():
             "usoNvidia": float(u), "memUsada": float(mu) / 1024, "memTotal": float(mt) / 1024, "temp": float(t)}
 
 
-_CPU_SENSOR_TOKEN = "JLV-CPU-2026-12-30-f8c2d4a79b6e41a3a5d0c7e9"
+_CPU_SENSOR_TOKEN = None
+
+
+def _token_sensor_cpu():
+    global _CPU_SENSOR_TOKEN
+    if _CPU_SENSOR_TOKEN is None:
+        _CPU_SENSOR_TOKEN = segredos.token_sensor_cpu()
+    return _CPU_SENSOR_TOKEN
 
 
 def _temperatura_cpu():
@@ -76,7 +84,7 @@ def _temperatura_cpu():
     try:
         req = urllib.request.Request(
             "http://127.0.0.1:8125/temp",
-            headers={"X-Jarvis-Token": _CPU_SENSOR_TOKEN, "user-agent": "jarvis"},
+            headers={"X-Jarvis-Token": _token_sensor_cpu(), "user-agent": "jarvis"},
         )
         with urllib.request.urlopen(req, timeout=0.45) as resposta:
             valor = json.load(resposta).get("tempCpu")
@@ -215,6 +223,38 @@ class Api:
         self.na_frente(True)
         ctypes.windll.user32.SetForegroundWindow(wintypes.HWND(int(self._janela.native.Handle.ToInt64())))
         self._janela.evaluate_js(f"window.jarvisMenu && jarvisMenu({float(x)}, {float(y)})")
+
+    def reator_retangulo(self):
+        """Retangulo do reator na tela, em pixels logicos (os mesmos do JS dos paineis)."""
+        try:
+            import arrastar
+
+            win = self._rt.ui.window
+            if win is None:
+                return None
+            r = arrastar._area(win)
+            u = arrastar._u
+            u.GetDpiForWindow.argtypes = [wintypes.HWND]
+            u.GetDpiForWindow.restype = wintypes.UINT
+            escala = u.GetDpiForWindow(arrastar._hwnd(win)) / 96.0 or 1.0
+            return {
+                "x": r.left / escala,
+                "y": r.top / escala,
+                "largura": (r.right - r.left) / escala,
+                "altura": (r.bottom - r.top) / escala,
+            }
+        except Exception:
+            return None
+
+    def desmontar_reator(self):
+        """Liga/desliga a desmontagem 3D do reator (mesmo botao da barra do avatar)."""
+        try:
+            win = self._rt.ui.window
+            if win is not None:
+                win.evaluate_js("document.getElementById('disassembleBtn')?.click()")
+        except Exception:
+            pass
+        return True
 
     def na_frente(self, valor):
         """Deixa o menu por cima das outras janelas enquanto está aberto."""

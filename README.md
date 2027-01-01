@@ -87,14 +87,38 @@ Para usar também o cérebro ChatGPT é preciso ter o Google Chrome instalado (o
 |----------------------|------------------------------------------------------------------------|
 | `main.py`            | Janela PyWebView, ponte JS↔Python, threads (UI, runtime asyncio)       |
 | `gemini_live.py`     | WebSocket Gemini Live 4, áudio PCM (mic 16 kHz / saída 24 kHz), tool   |
+| `captura_audio.py`   | Microfone/alto-falante PCM e nível do áudio (`MicCapture`, `Speaker`)  |
 | `opencode_bridge.py` | Execução assíncrona do OpenCode CLI e resumo do resultado              |
+| `chatgpt_cdp_bridge.py` | ChatGPT pelo Chrome real via CDP (porta 9222)                       |
+| `claude_cdp_bridge.py` | Claude pelo Chrome real via CDP (portas 9223–9227)                  |
+| `janela_cerebro.py`  | Abre e encaixa as janelas dos cérebros (OpenCode/ChatGPT/Claude)       |
+| `janela_avatar.py`   | Transparência real, geometria/DPI e ocultar da barra de tarefas        |
+| `voz_clonada.py`     | Voz clonada local (servidor na porta 8130) e voz Fish Audio            |
+| `extras.py`          | Janela dos painéis/barra de botões, dados do sistema e servidor local (8124) |
+| `cpu_sensor_helper.py` | Leitor de temperatura da CPU (servidor local elevado, porta 8125)   |
+| `tools/LibreHardwareMonitor/` | DLLs de runtime do sensor de temperatura (LibreHardwareMonitor) |
 | `config.py`          | Configuração central (modelo, voz, janela, OpenCode) + carga do `.env` |
+| `ajustes.py`         | Menus de personalidade, APIs e servidor de voz (salvos em `%APPDATA%`) |
+| `segredos.py`        | Proteção de chaves/token com DPAPI do Windows                         |
+| `tela.py`            | Captura de tela para o cérebro “ver” o que está aberto                 |
+| `arrastar.py`        | Arrastar o reator, lembrar posição e manter visível/sem foco           |
+| `tamanho.py`         | Botões −/+ do tamanho do reator (salvo entre execuções)                |
+| `camadas.py`         | Janela “Controle de camadas” do avatar (`camadas_salvas.js`)           |
 | `avatar.html`        | Avatar flutuante (gerado a partir do `Reator jarvis.html`)             |
+| `assets/avatar/`     | Imagens das camadas e sons de modo do avatar (arquivos separados)      |
 | `assets/video-capa.jpg` | Capa do vídeo de demonstração (com botão de play)                   |
-| `requirements.txt`   | Dependências Python                                                    |
+| `paineis/`           | HTML/CSS/JS dos painéis na tela e da barra de botões                   |
+| `requirements.txt`   | Dependências diretas (versões testadas travadas)                       |
+| `requirements-lock.txt` | Freeze completo do ambiente testado — é o que o instalador usa     |
 | `iniciar_jarvis.bat` | Inicializador de um clique (venv + dependências + execução)            |
+| `iniciar_jarvis.vbs` | Relança o `.bat` escondido, sem janela preta                           |
 | `atalho.py`          | Cria o atalho "J.A.R.V.I.S" na Área de Trabalho na primeira execução   |
 | `Criar icone do Jarvis.vbs` | Cria o atalho manualmente (usado pelo `atalho.py` em modo silencioso) |
+| `jarvis.ico`         | Ícone do aplicativo/atalho                                             |
+| `windows_inicio.py`  | Liga/desliga “iniciar com o Windows”                                   |
+| `.env.example`       | Modelo de configuração — copie para `.env` e preencha a chave          |
+| `tests/`             | Testes automatizados (duplo clique em `rodar_testes.bat`)              |
+| `AGENTS.md`          | Guia do projeto para agentes de IA (índice por tarefa)                 |
 | `jarvis.log`         | Log da execução (criado ao rodar)                                      |
 
 ## Configuração rápida (`config.py` ou `.env`)
@@ -103,7 +127,7 @@ Para usar também o cérebro ChatGPT é preciso ter o Google Chrome instalado (o
 - `JARVIS_GEMINI_VOICE` (padrão `Charon`; opções: `Fenrir`, `Puck`, `Orus`, `Zephyr`, `Kore`, `Aoede`, ...)
 - `OPENCODE_CLI` (padrão `opencode`), `JARVIS_OPENCODE_MODEL`, `JARVIS_OPENCODE_WORKDIR`
 - Em `config.py`: `WINDOW_POSITION` (`bottom-right`, `bottom-left`, `top-right`, `top-left`, `center`),
-  `WINDOW_WIDTH`/`WINDOW_HEIGHT`, `ALWAYS_ON_TOP`, `GREET_ON_START`, `AVATAR_CAPTIONS`, `DEVTOOLS`,
+  `WINDOW_WIDTH`/`WINDOW_HEIGHT`, `ALWAYS_ON_TOP`, `GREET_ON_START`, `GREET_AFTER_ANIM_S`, `AVATAR_CAPTIONS`, `DEVTOOLS`,
   `MIC_DEVICE`/`SPEAKER_DEVICE`, `MIC_MUTE_WHILE_SPEAKING`, `OPENCODE_AUTO_APPROVE`, `OPENCODE_TIMEOUT_S`.
 
 ## Notas técnicas

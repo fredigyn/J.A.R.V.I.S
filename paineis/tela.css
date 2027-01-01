@@ -235,12 +235,12 @@ body[data-painel="aberto"] #vertela {
 .vt-mini svg { position: relative; z-index: 1; }
 #vt-mudo::before { background-image: url("mudo.png"); }
 #vt-cancelar::before { background-image: url("cancelar.png"); }
-#vt-configuracoes::before { background-image: url("configuracoes.png"); background-size: 118% 118%; }
+#vt-configuracoes::before { background-image: url("configuracoes.webp"); background-size: 118% 118%; }
 #vt-configuracoes svg { display: none; }
 
 /* Microfone aberto: mesma área de 57 px dos demais; arte ampliada para igualar o diâmetro visual. */
 #vt-mic-aberto { box-sizing: border-box; width: 57px; height: 57px; min-width: 57px; min-height: 57px; padding: 0; color: #9cecff; opacity: .9; border: 0; filter: none; animation: none; }
-#vt-mic-aberto::before { background: url("mic-aberto.png") center / 118% 118% no-repeat; opacity: 1; transform: none; filter: brightness(1); transition: filter .18s ease; }
+#vt-mic-aberto::before { background: url("mic-aberto.webp") center / 118% 118% no-repeat; opacity: 1; transform: none; filter: brightness(1); transition: filter .18s ease; }
 #vt-mic-aberto:hover { filter: drop-shadow(0 0 8px rgba(90, 225, 255, .55)); }
 #vt-mic-aberto:hover::before { filter: brightness(1.12); }
 #vt-mic-aberto svg { display: none; }

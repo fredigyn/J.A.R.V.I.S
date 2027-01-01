@@ -13,16 +13,12 @@ camadas_salvas.js
 chrome-perfil*/
 **/chrome-perfil*/
 
-# Credenciais e configuracoes locais: nunca publicar valores secretos
+# Credenciais locais: so caminhos concretos, nunca o nome do arquivo.
+# (Um token_contador.py ou api_key_utils.py e codigo normal e deve ser versionado;
+#  segredo de verdade mora no .env, no DPAPI do Windows ou nestas pastas.)
 secrets/
 **/secrets/
 credentials/
 **/credentials/
-*secret*
-**/*secret*
-*credential*
-**/*credential*
-*api_key*
-**/*api_key*
-*token*
-**/*token*
+token-sensor-cpu.dpapi
+*.dpapi

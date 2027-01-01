@@ -1,0 +1,18 @@
+# Lock completo do ambiente testado (pip freeze do .venv, Windows / Python 3.11).
+# E este arquivo que iniciar_jarvis.bat instala. Nao editar na mao: mudou uma
+# dependencia direta em requirements.txt? instale nela, rode os testes e
+# regenere com: .venv\Scripts\python.exe -m pip freeze (mantendo este cabecalho).
+bottle==0.13.5
+cffi==2.1.1
+clr_loader==0.3.1
+greenlet==3.5.6
+numpy==2.4.6
+pillow==13.0.0
+playwright==1.66.1
+proxy_tools==0.1.0
+pycparser==3.12
+pythonnet==3.2.1
+pywebview==6.2.1
+sounddevice==0.5.6
+typing_extensions==4.16.0
+websockets==17.4

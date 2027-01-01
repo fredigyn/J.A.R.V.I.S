@@ -130,7 +130,7 @@
   .pn.cerebro[data-tipo="chatgpt"] .cb-lg-claude { display:none; }
   .pn.cerebro[data-tipo="chatgpt"] .cb-lg-gpt { display:block; }
   .pn.cerebro[data-tipo="opencode"] .cb-lg-claude { display:none; }
-  .pn.cerebro[data-tipo="opencode"] .cb-lg-opencode { display:block; }
+  .pn.cerebro[data-tipo="opencode"] .cb-lg-opencode { display:block; width:56.26%; height:56.26%; fill:#fff; }
   .cb-txt { flex:1; min-width:0; display:flex; flex-direction:column; justify-content:center; gap:.26em; }
   .cb-tag { font-size:.86em; letter-spacing:.14em; text-transform:uppercase; color:var(--cb-ac); text-shadow:0 0 10px var(--cb-ac); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .cb-info { font-size:1.5em; font-weight:600; color:#f1fbff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-shadow:0 0 .4em rgba(70,200,255,.4); }
@@ -168,7 +168,7 @@
   .cb-lib { --pt1:#ffb48a; --pt2:#d4561f; }
   .cb-lib .cb-pt { border-radius:.2em; transform:rotate(45deg); }
 
-  /* Nano Banana: a própria imagem do cartão (assets/nanobanana/painel.png), no lugar do antigo gravador de tela; clicar em qualquer parte abre o Gemini no Google Chrome.
+  /* Nano Banana: a própria imagem do cartão (assets/nanobanana/painel.webp), no lugar do antigo gravador de tela; clicar em qualquer parte abre o Gemini no Google Chrome.
      Para deixar o cartão maior ou menor, mude só o 1.12 abaixo. */
   .pn.nb { width:calc(var(--pw) * 1.12); height:auto; aspect-ratio:1100 / 438; pointer-events:auto; cursor:pointer; z-index:20; }
   .pn.nb.velho > * { opacity:1; }

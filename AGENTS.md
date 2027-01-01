@@ -15,8 +15,7 @@ Assistente de voz para Windows: Python + PyWebView (janelas) + Gemini Live (voz)
 
 ## Como economizar tokens
 
-- **Nunca abrir `avatar.html` inteiro** (≈680 KB): tem linhas gigantes com imagens embutidas. Para procurar nele, ignore as linhas longas:
-  `awk 'length<300 && /texto/ {print NR": "$0}' avatar.html`
+- **Não abrir `avatar.html` inteiro** (≈142 KB, ≈3,6 mil linhas): procurar pelo nome da função (`awk 'length<300 && /texto/ {print NR": "$0}' avatar.html`). As imagens e sons ficam fora dele, em `assets/avatar/` — nunca reembutir base64 no HTML (há teste que bloqueia isso).
 - Não abrir `.png`, `.ico` nem os SVGs/logos embutidos no JavaScript, a menos que a tarefa seja visual.
 - `gemini_live.py`, `main.py` e `paineis/avatar-paineis.js` são grandes: buscar a função e ler só o trecho.
 
@@ -26,9 +25,9 @@ Assistente de voz para Windows: Python + PyWebView (janelas) + Gemini Live (voz)
 |---|---|
 | 1. Ligar, instalar, atalho | `iniciar_jarvis.*`, `atalho.py`, `windows_inicio.py`, `README.md` |
 | 2. Configuração e personalidade | `config.py`, `ajustes.py` |
-| 3. Conversa por voz (Gemini) | `gemini_live.py` |
+| 3. Conversa por voz (Gemini) | `gemini_live.py`, `captura_audio.py` |
 | 4. Voz clonada / Fish Audio | `voz_clonada.py` |
-| 5. Cérebros (quem executa tarefas) | `main.py`, `*_bridge.py`, `janela_cerebro.py` (tamanho da janela) |
+| 5. Cérebros (quem executa tarefas) | `main.py`, `*_bridge.py`, `janela_cerebro.py` (tamanho da janela), `janela_avatar.py` (transparência/geometria) |
 | 6. Reator (avatar) | `avatar.html`, `camadas.py` |
 | 7. Janela: mover e tamanho | `main.py`, `arrastar.py`, `tamanho.py` |
 | 8. Painéis na tela | `extras.py`, `paineis/` |
@@ -40,7 +39,7 @@ Assistente de voz para Windows: Python + PyWebView (janelas) + Gemini Live (voz)
 
 ### 1. Ligar, instalar, atalho
 - `iniciar_jarvis.bat` chama o `.vbs` (sem janela preta), que volta ao `.bat`: cria `.venv` (Python 3.11), instala e roda `main.py`.
-- Mudou `requirements.txt`? Troque o nome `.deps_v2` no `.bat` (ex.: `.deps_v3`), senão nada é reinstalado.
+- Dependências: `requirements.txt` = diretas travadas (inclui `pythonnet`, usado pelo sensor); `requirements-lock.txt` = freeze completo testado, é o que o `.bat` instala. A marca na venv é `.deps-<SHA256 do lock>` — mudou o lock, o instalador reinstala sozinho, sem trocar nome na mão. Para regenerar: instale a versão nova no `.venv`, rode os testes e reaplique o `pip freeze` no lock (mantendo o cabeçalho dele).
 - `Criar icone do Jarvis.vbs`: cria o atalho `J.A.R.V.I.S.lnk` na área de trabalho (aceita `--silencioso`, usado pelo `atalho.py`). `atalho.py`: cria o atalho uma única vez, na primeira execução do app (marca em `%APPDATA%\Jarvis-leve\atalho-jarvis-criado.txt`). `windows_inicio.py`: "Iniciar com o Windows".
 - `README.md`: instruções de instalação; listar Node.js, OpenCode Desktop + CLI (`npm install -g @opencode/cli`) e Python 3.11 como pré-requisitos.
 - Falha na instalação: ver `%TEMP%\jarvis-deps-install.log`.
@@ -49,9 +48,9 @@ Assistente de voz para Windows: Python + PyWebView (janelas) + Gemini Live (voz)
 - `config.py`: modelo, voz, instrução do sistema, áudio, posição/tamanho da janela, OpenCode, Chrome. Lê o `.env`.
 - `ajustes.py`: menus Personalidade, APIs e Servidor de voz. `aplicar()` **sobrescreve** valores do `config.py` com o que o usuário salvou.
 
-### 3. Conversa por voz (`gemini_live.py`)
+### 3. Conversa por voz (`gemini_live.py`, `captura_audio.py`)
 - Funções oferecidas ao Gemini: `TOOL_DECLARATION`, `TELA_DECLARATION`, `_spawn_tool_call`.
-- Áudio: classes `MicCapture` e `Speaker`.
+- Áudio: classes `MicCapture` e `Speaker` e o `pcm16_rms` moram em `captura_audio.py` (extraídos sem mudança de comportamento). `gemini_live.py` reexporta os três nomes — import antigo continua valendo, código novo deve importar de `captura_audio`.
 - Conexão: `_build_setup`, `_connection_loop`, `_run_connection`, `_handle_message`, `_handle_server_content`.
 - Estados (ouvindo, falando, pensando): `_refresh_state_impl`.
 
@@ -65,7 +64,8 @@ Assistente de voz para Windows: Python + PyWebView (janelas) + Gemini Live (voz)
 - Os itens Claude 1–5 **não têm ponte**: só abrem o site.
 - Para adicionar/remover um cérebro, mudar em todos: `main.py` (lista `allowed`, 2 lugares), `extras.py` (`abrir_cerebro`), `paineis/painel-cerebros.js` (`LISTA`), `paineis/avatar-paineis.js` (`LISTA_CEREBROS`), `paineis/paineis.html` (`cfg-brain`).
 
-### 6. Reator (`avatar.html`)
+### 6. Reator (`avatar.html`, arquivos em `assets/avatar/`)
+- As imagens de camadas (`base-reator.webp`, `anel-c2.webp`, `hud-c3.webp`, `mascara-hud-amarela.webp`) e os sons (`ligado.mp3`, `repouso.mp3`, `trabalhando.mp3`) são arquivos separados em `assets/avatar/`; as constantes `BASE_REACTOR_SRC`, `C2_RING_SRC`, `C3_HUD_SRC`, `HUD_YELLOW_MASK_SRC` e `SFX_SOURCES` apontam para lá. Não reembutir base64 no HTML (o teste `TestAvatarAssets` falha se voltar).
 Partes, na ordem do arquivo (buscar pelo texto):
 - Visual e animações por modo: primeiro `<style>` (comentários `MODO ...`, `Transição ...`).
 - Camadas, sons, microfone, desenho: `renderStage`, `setMode`, `toggleDisassemble`, `drawOuterRing`.
@@ -73,7 +73,7 @@ Partes, na ordem do arquivo (buscar pelo texto):
 - `camadas.py`: janela "Controle de camadas"; grava `camadas_salvas.js` (criado pelo app, não editar).
 
 ### 7. Janela: mover e tamanho
-- `main.py`: `_enable_true_transparency`, `_apply_window_geometry`, `main()`.
+- `janela_avatar.py`: `_enable_true_transparency`, `_apply_window_geometry`, `_ocultar_da_barra` (extraídos de `main.py` sem mudança de comportamento; `main.py` reexporta os três nomes). `main.py` guarda `main()`, o singleton (`_acquire_single_instance`) e as classes `UiBridge`/`JarvisRuntime`/`JarvisApi`.
 - `main.py` → `_ocultar_da_barra`: reator e painéis não aparecem na barra de tarefas (modo repouso). Manter assim.
 - `arrastar.py`: arrastar e lembrar posição. `tamanho.py`: botões − e + do reator.
 
@@ -81,7 +81,7 @@ Partes, na ordem do arquivo (buscar pelo texto):
 - `extras.py`: cria a janela, dados de CPU/RAM/disco/placa de vídeo (`sistema`), Bitcoin/dólar (`cotacoes`), servidor local na porta 8124.
 - `paineis/avatar-paineis.js`: lista `PAINEIS`, desenho (`construir`), painel do cérebro, arrasto.
 - `paineis/painel-cerebros.js` + `.css`: lista de cérebros. `paineis/avatar-rosto.css`: aparência dos painéis.
-- Imagens: `paineis/*.png` e `assets/`.
+- Imagens: molduras/artes grandes em WebP redimensionado para a tela (`paineis/*.webp`, `assets/**/moldura.webp`, `assets/nanobanana/painel.webp`); ícones pequenos seguem PNG. O painel de resultado usa a mesma moldura do sistema (`assets/sistema/moldura.webp`) — não existe cópia separada.
 
 ### 9. Botões e menu de configurações
 - `paineis/paineis.html`: estrutura dos botões, menu e telas.
@@ -94,6 +94,7 @@ Partes, na ordem do arquivo (buscar pelo texto):
 
 ### 11. Chaves e segurança
 - `segredos.py`: protege as chaves pelo Windows. `ajustes.py` → `guardar_chaves` tira a chave do `.env`.
+- `.gitignore` é **estreito de propósito**: ignora só caminhos concretos (`.env`, perfis `chrome-perfil*/`, pastas `secrets/`/`credentials/`, `*.dpapi`). Nome com “token”/“secret” sozinho **não** é ignorado — é código normal e deve ser versionado (teste `test_gitignore.py` trava isso). Segredo de verdade nunca vai para arquivo versionado: fica no `.env` local ou protegido pelo DPAPI em `%APPDATA%\Jarvis-leve\`.
 - `main.py` → `_OcultarChaves` esconde chaves no log.
 
 ## Armadilhas
@@ -101,18 +102,19 @@ Partes, na ordem do arquivo (buscar pelo texto):
 - A função `enviar_para_opencode` serve para **qualquer** cérebro, apesar do nome.
 
 ## Onde ficam os dados
-- `%APPDATA%\Jarvis-leve\`: `ajustes.json`, `estado.json`, `painel-config.json`, `posicao-reator.json`, `tamanho-reator.json`, `atalho-jarvis-criado.txt`.
+- `%APPDATA%\Jarvis-leve\`: `ajustes.json`, `estado.json`, `painel-config.json`, `posicao-reator.json`, `tamanho-reator.json`, `atalho-jarvis-criado.txt`, `chrome-perfil*/` (perfis dos cérebros no Chrome — ficam fora do projeto, nunca mover para dentro da pasta do app), `token-sensor-cpu.dpapi` (token do sensor de temperatura, protegido pelo Windows via `segredos.token_sensor_cpu()` — nunca colocar o valor no código).
 - O app ainda cria dentro da pasta: `.venv`, `jarvis.log`, `camadas_salvas.js` e `__pycache__` (todos fora do GitHub pelo `.gitignore`).
 
 ## Antes de terminar
+- Testes automatizados (não abrem Chrome/Jarvis de verdade): `.venv\Scripts\python.exe -B -m unittest discover -s tests -v` ou duplo clique em `tests\rodar_testes.bat`.
 - `python -m py_compile arquivo.py` para conferir o que mudou e apagar o `__pycache__`.
-- Se mudou a organização do projeto, atualizar este guia.
+- Se mudou a organização do projeto, atualizar este guia **e** a tabela “Arquivos” do `README.md` (o teste `test_docs.py` cobra todo `.py` da raiz listado lá).
 
 
 ## 12. Temperatura da CPU (sensor auxiliar)
 
 - O painel de sistema obtém a temperatura da CPU por meio de um processo auxiliar separado: `cpu_sensor_helper.py`.
-- O auxiliar usa **LibreHardwareMonitor** (DLL em `tools/LibreHardwareMonitor/LibreHardwareMonitorLib.dll`) e `pythonnet` para ler os sensores do processador.
+- O auxiliar usa **LibreHardwareMonitor** (DLL em `tools/LibreHardwareMonitor/LibreHardwareMonitorLib.dll`) e `pythonnet` para ler os sensores do processador. A pasta `tools/` guarda só as 11 DLLs de runtime que a biblioteca carrega (lista travada em `tests/test_repo_limpo.py`) — o `.exe` da interface gráfica, `.pdb`, `.xml` e idiomas foram removidos; não restaurar sem precisar.
 - Ele mantém um servidor HTTP somente local em `127.0.0.1:8125`, rota `/temp`. O acesso é protegido pelo cabeçalho interno `X-Jarvis-Token`; **nunca copiar nem expor o token em documentação, logs ou respostas**.
 - `extras.py` consulta esse serviço e fornece o valor ao endpoint do painel `http://127.0.0.1:8124/api/sistema` (campo `tempCpu`).
 - **Diagnóstico confirmado nesta instalação (i9-13900H):** quando o auxiliar é iniciado sem elevação, o LibreHardwareMonitor identifica a CPU, mas os valores de temperatura vêm como `None`. Iniciado com permissão de administrador, passou a ler normalmente; teste confirmou **57 °C** no serviço auxiliar e **57 °C** na API do painel.

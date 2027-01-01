@@ -56,6 +56,10 @@ GEMINI_WS_URL: str = (
 
 # Saudação falada assim que a sessão de voz conecta (desligue para entrar em silêncio).
 GREET_ON_START: bool = True
+# A saudação é antecipada em 1s do fim da animação de ligar do reator
+# (TRANS_DURATIONS.ligado = 4,3s em avatar.html): falar junto do comeco da
+# animacao faz a voz clonada engasgar, mas o fim pode sobrepor um pouco.
+GREET_AFTER_ANIM_S: float = 3.3
 
 # Instrução de sistema: personalidade + regra crítica de roteamento (voz -> OpenCode).
 SYSTEM_INSTRUCTION: str = """
@@ -113,7 +117,8 @@ OPENCODE_MODEL: str = os.environ.get("JARVIS_OPENCODE_MODEL", "")
 # ChatGPT via Chrome real/CDP (perfil separado do Chrome pessoal).
 CHATGPT_CDP_ENDPOINT: str = "http://127.0.0.1:9222"
 CHATGPT_CHROME_EXE: str = os.environ.get("JARVIS_CHROME_EXE", r"C:\Program Files\Google\Chrome\Application\chrome.exe")
-CHATGPT_PROFILE_DIR: str = os.environ.get("JARVIS_CHATGPT_PROFILE", r"C:\J.A.R.V.I.S\chrome-perfil")
+_APPDATA_JARVIS = Path(os.environ.get("APPDATA") or (Path.home() / "AppData" / "Roaming")) / "Jarvis-leve"
+CHATGPT_PROFILE_DIR: str = os.environ.get("JARVIS_CHATGPT_PROFILE", str(_APPDATA_JARVIS / "chrome-perfil"))
 
 # Diretório de trabalho onde as tarefas do OpenCode rodam (caminhos relativos partem daqui).
 OPENCODE_WORKDIR: str = os.environ.get("JARVIS_OPENCODE_WORKDIR", str(Path.home()))

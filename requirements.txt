@@ -1,6 +1,11 @@
-pywebview>=6.0
-websockets>=14.0
-sounddevice>=0.5
-numpy>=1.26
-playwright>=1.50
-Pillow>=10.0
+# Dependencias diretas do J.A.R.V.I.S., nas versoes testadas neste ambiente
+# (Windows / Python 3.11). O instalador usa requirements-lock.txt, que trava
+# tambem as dependencias das dependencias. Para mudar uma versao: altere aqui,
+# instale, rode os testes e regenere o lock com pip freeze.
+pywebview==6.2.1
+websockets==17.4
+sounddevice==0.5.6
+numpy==2.4.6
+playwright==1.66.1
+Pillow==13.0.0
+pythonnet==3.2.1

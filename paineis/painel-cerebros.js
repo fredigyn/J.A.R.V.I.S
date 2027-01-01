@@ -1,11 +1,12 @@
 // 5o painel: lista vertical de todos os c\u00e9rebros (usa s\u00f3 a moldura do painel de temperatura).
 (() => {
   const LISTA = [
+    ['opencode', 'opencode', 'OpenCode'],
     ['chatgpt', 'chatgpt', 'ChatGPT'], ['claude', 'claude', 'Claude 1'], ['claude-2', 'claude', 'Claude 2'],
     ['claude-3', 'claude', 'Claude 3'], ['claude-4', 'claude', 'Claude 4'], ['claude-5', 'claude', 'Claude 5'],
-    ['opencode', 'opencode', 'OpenCode'], ['gemini', 'gemini', 'Gemini'],
+    ['gemini', 'gemini', 'Gemini'],
   ];
-  const MOLDURA = location.protocol === 'file:' ? '../assets/temperatura/moldura.png' : '../assets/temperatura/moldura.png';
+  const MOLDURA = location.protocol === 'file:' ? '../assets/temperatura/moldura.webp' : '../assets/temperatura/moldura.webp';
   const POS = 'jarvis.painelCerebrosPos';
   const n = document.createElement('div');
   n.id = 'pn-cerebros'; n.hidden = true;

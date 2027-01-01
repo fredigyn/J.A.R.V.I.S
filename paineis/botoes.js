@@ -154,8 +154,8 @@
 })();
 
 // Botão sem a imagem: mostra o ícone desenhado, para nunca ficar invisível.
-for (const [id, arq] of [['vt-mudo','mudo'], ['vt-mic-aberto','mic-aberto'], ['vt-cancelar','cancelar'], ['vt-configuracoes','configuracoes']]) {
+for (const [id, arq] of [['vt-mudo','mudo.png'], ['vt-mic-aberto','mic-aberto.webp'], ['vt-cancelar','cancelar.png'], ['vt-configuracoes','configuracoes.webp']]) {
   const img = new Image();
   img.onerror = () => document.getElementById(id).classList.add('sem-arte');
-  img.src = arq + '.png';
+  img.src = arq;
 }

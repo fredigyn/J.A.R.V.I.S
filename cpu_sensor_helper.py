@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """Leitor isolado de temperatura da CPU para o Jarvis-leve."""
+import hmac
 import json
 import os
 import threading
@@ -7,7 +8,9 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-TOKEN = "JLV-CPU-2026-12-30-f8c2d4a79b6e41a3a5d0c7e9"
+import segredos
+
+TOKEN = segredos.token_sensor_cpu()
 HOST, PORT = "127.0.0.1", 8125
 STATE = {"tempCpu": None, "updated": 0.0}
 LOCK = threading.Lock()
@@ -70,7 +73,8 @@ def sensor_loop():
 
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
-        if self.path != "/temp" or self.headers.get("X-Jarvis-Token") != TOKEN:
+        cabeca = (self.headers.get("X-Jarvis-Token") or "").encode("utf-8", "ignore")
+        if self.path != "/temp" or not hmac.compare_digest(cabeca, TOKEN.encode("utf-8")):
             self.send_error(404)
             return
         with LOCK:
