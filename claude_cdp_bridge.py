@@ -64,7 +64,7 @@ class ClaudeCDPBridge:
             f"--remote-debugging-port={self.porta}",
             "--remote-debugging-address=127.0.0.1",
             f"--user-data-dir={self.perfil}",
-            "--app=https://claude.ai/",
+            '--app=data:text/html,<html style="background:%23191919"><body style="margin:0;background:%23191919"></body></html>',
         ]
         flags = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
         if os.name == "nt":
@@ -88,9 +88,7 @@ class ClaudeCDPBridge:
         pages = [p for ctx in browser.contexts for p in ctx.pages]
         page = next((p for p in reversed(pages) if "claude.ai" in (p.url or "").lower()), None)
         if page is None:
-            context = browser.contexts[0] if browser.contexts else browser.new_context()
-            page = context.new_page()
-            page.goto("https://claude.ai/", wait_until="domcontentloaded", timeout=60000)
+            page = pages[-1] if pages else (browser.contexts[0] if browser.contexts else browser.new_context()).new_page()
         return page
 
     @staticmethod
@@ -161,6 +159,8 @@ class ClaudeCDPBridge:
                 cdp.detach()
             except Exception:
                 pass
+            if "claude.ai" not in (page.url or "").lower():
+                page.goto("https://claude.ai/", wait_until="domcontentloaded", timeout=60000)
             page.bring_to_front()
             import janela_cerebro
             janela_cerebro.encaixar("Claude", espera=5, chave=self.brain)

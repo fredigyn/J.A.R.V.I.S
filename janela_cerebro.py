@@ -153,6 +153,43 @@ def fechar_janela(chave):
     return True
 
 
+def _navegar_escuro(porta, url):
+    """Aplica fundo e tema escuros via CDP antes de abrir o site, evitando clarão branco."""
+    import asyncio, json, urllib.request
+    fim = time.monotonic() + 10.0
+    ws_url = None
+    while time.monotonic() < fim:
+        try:
+            with urllib.request.urlopen(f"http://127.0.0.1:{porta}/json", timeout=0.6) as r:
+                targets = json.loads(r.read().decode("utf-8", "replace"))
+            tgt = next((t for t in targets if t.get("type") == "page" and t.get("webSocketDebuggerUrl")), None)
+            if tgt:
+                ws_url = tgt["webSocketDebuggerUrl"]
+                break
+        except Exception:
+            pass
+        time.sleep(0.1)
+    if not ws_url:
+        return
+    try:
+        import websockets
+
+        async def _go():
+            async with websockets.connect(ws_url, open_timeout=5) as ws:
+                cmds = [
+                    {"id": 1, "method": "Emulation.setDefaultBackgroundColorOverride", "params": {"color": {"r": 25, "g": 25, "b": 25, "a": 1}}},
+                    {"id": 2, "method": "Emulation.setEmulatedMedia", "params": {"features": [{"name": "prefers-color-scheme", "value": "dark"}]}},
+                    {"id": 3, "method": "Page.navigate", "params": {"url": url}},
+                ]
+                for c in cmds:
+                    await ws.send(json.dumps(c))
+                    await asyncio.wait_for(ws.recv(), timeout=3)
+
+        asyncio.run(_go())
+    except Exception:
+        pass
+
+
 def abrir_site(url, nome, perfil=None, chave=None, porta=None):
     """Claude, Gemini e OpenCode: reaproveita a janela aberta ou cria uma sem abas."""
     if chave:
@@ -169,13 +206,16 @@ def abrir_site(url, nome, perfil=None, chave=None, porta=None):
         webbrowser.open(url)
         return False
     antes = set(janelas())
-    args = [chrome, "--app=" + url, *argumentos()]
+    inicio = 'data:text/html,<html style="background:%23191919"><body style="margin:0;background:%23191919"></body></html>' if porta else url
+    args = [chrome, "--app=" + inicio, *argumentos()]
     if porta:
         args.extend([f"--remote-debugging-port={porta}", "--remote-debugging-address=127.0.0.1"])
     if perfil:
         Path(perfil).mkdir(parents=True, exist_ok=True)
         args.append(f"--user-data-dir={perfil}")
     subprocess.Popen(args)
+    if porta:
+        _navegar_escuro(porta, url)
     return encaixar(nome, antes, chave=chave)
 
 
