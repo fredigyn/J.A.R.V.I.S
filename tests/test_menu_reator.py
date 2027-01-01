@@ -50,11 +50,36 @@ class TestMenuAoLadoDoReator(unittest.TestCase):
         self.assertTrue(api.desmontar_reator())
         self.assertIn("disassembleBtn", chamadas[0])
 
+    def test_icone_paineis_e_check(self):
+        html = _texto("paineis/paineis.html")
+        linha = next(l for l in html.splitlines() if 'id="escolher-paineis"' in l)
+        self.assertIn("M8 12.5l2.7 2.7L16 9.8", linha)
+        self.assertNotIn('width="8" height="8"', linha)
+
+    def test_icones_camadas_e_desmontar(self):
+        html = _texto("paineis/paineis.html")
+        linha_camadas = next(l for l in html.splitlines() if 'data-x="camadas"' in l)
+        self.assertIn("../jarvis.ico", linha_camadas)
+        linha_desmontar = next(l for l in html.splitlines() if 'data-x="desmontar"' in l)
+        self.assertIn("M16 8l5-5", linha_desmontar)
+
+    def test_icone_personalidade_e_cerebro(self):
+        html = _texto("paineis/paineis.html")
+        linha = next(l for l in html.splitlines() if 'data-aj="personalidade"' in l)
+        self.assertIn("M12 5a3 3 0 1 0-5.997", linha)
+
     def test_categoria_desmontar_no_menu(self):
         html = _texto("paineis/paineis.html")
-        self.assertIn('<div class="menu-cat">Desmontar Reator</div>', html)
         self.assertIn('data-x="desmontar"', html)
-        self.assertLess(html.index("Desmontar Reator"), html.index("Personalizar Reator"))
+        # Grupos do menu: Personalidade abre Sistema e IA (acima do Servidor de voz);
+        # Desmontar mora em Personalizar Reator; Som mora em Sistema e IA, depois do Servidor.
+        self.assertLess(html.index('data-aj="personalidade"'), html.index('data-aj="servidor"'))
+        self.assertLess(html.index('data-aj="personalidade"'), html.index("Personalizar Reator"))
+        self.assertGreater(html.index('data-x="apresentacao"'), html.index('data-aj="servidor"'))
+        self.assertLess(html.index('data-aj="servidor"'), html.index('data-aj="apis"'))  # servidor de voz no topo
+        self.assertLess(html.index('data-x="apresentacao"'), html.index("Personalizar Reator"))
+        self.assertGreater(html.index('data-x="desmontar"'), html.index('data-x="camadas"'))
+        self.assertLess(html.index('data-x="desmontar"'), html.index('class="aj-tam"'))
         js = _texto("paineis/ajustes.js")
         self.assertIn("b.dataset.x === 'desmontar'", js)
 

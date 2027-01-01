@@ -186,6 +186,41 @@ class UiBridge:
 # ---------------------------------------------------------------------------
 # Runtime asyncio (Gemini Live + OpenCode) em thread própria
 # ---------------------------------------------------------------------------
+def _aplicar_volume_apresentacao(dados: bytes, tocados: int, sample_rate: int) -> bytes:
+    """Volume do som de apresentacao: cheio ate ~5s, 25% aos 6s, 10% aos 15s (transicoes de 1s)."""
+    if sample_rate <= 0:
+        return dados
+    t = tocados / sample_rate
+    t25 = config.APRESENTACAO_VOL_25_APOS_S
+    t10 = config.APRESENTACAO_VOL_10_APOS_S
+    if t < t25 - 1.0:
+        fator = 1.0
+    elif t < t25:
+        fator = 1.0 - 0.75 * (t - (t25 - 1.0))
+    elif t < t10 - 1.0:
+        fator = 0.25
+    elif t < t10:
+        fator = 0.25 - 0.15 * (t - (t10 - 1.0))
+    else:
+        fator = 0.10
+    if fator >= 1.0:
+        return dados
+    import numpy as np
+
+    amostras = np.frombuffer(dados, dtype="<i2").astype(np.float32) * fator
+    return np.clip(amostras, -32768, 32767).astype("<i2").tobytes()
+
+
+def _duracao_wav(caminho: Any) -> float:
+    try:
+        import wave
+
+        with wave.open(str(caminho), "rb") as wav:
+            return wav.getnframes() / wav.getframerate() if wav.getframerate() else 0.0
+    except Exception:
+        return 0.0
+
+
 class JarvisRuntime:
     def __init__(self, ui: UiBridge, log_fn: Callable[[str], None] = _log) -> None:
         self.ui = ui
@@ -198,6 +233,9 @@ class JarvisRuntime:
         self.claude_bridges: dict[str, Any] = {}
         self.active_brain = self._load_active_brain()
         self.voz = VozClonada(log=log_fn)
+        self.som_apresentacao = bool(config.APRESENTACAO_SOM_PADRAO)
+        self._som_apres_stream: Any = None
+        self._som_apres_parar = threading.Event()
         self.session: Optional[Any] = None
         self._active = False
         self._state = "off"
@@ -314,6 +352,42 @@ class JarvisRuntime:
         else:
             await self._start_session()
 
+    # -- som de apresentação ---------------------------------------------------
+    def _iniciar_som_apresentacao(self) -> None:
+        self._som_apres_parar.clear()
+
+        def tocar() -> None:
+            try:
+                import sounddevice as sd
+                import wave
+
+                with wave.open(str(config.APRESENTACAO_SOM_ARQUIVO), "rb") as wav:
+                    if wav.getnchannels() != 1 or wav.getsampwidth() != 2:
+                        return
+                    stream = sd.RawOutputStream(samplerate=wav.getframerate(), channels=1, dtype="int16")
+                    self._som_apres_stream = stream
+                    tocados = 0
+                    with stream:
+                        while not self._som_apres_parar.is_set():
+                            dados = wav.readframes(4096)
+                            if not dados:
+                                break
+                            stream.write(_aplicar_volume_apresentacao(dados, tocados, wav.getframerate()))
+                            tocados += len(dados) // 2
+            except Exception as exc:
+                self._log(f"[JARVIS] som de apresentação falhou: {exc}")
+            finally:
+                self._som_apres_stream = None
+
+        threading.Thread(target=tocar, name="jarvis-apresentacao", daemon=True).start()
+
+    def _parar_som_apresentacao(self) -> None:
+        self._som_apres_parar.set()
+        stream = getattr(self, "_som_apres_stream", None)
+        if stream is not None:
+            with contextlib.suppress(Exception):
+                stream.abort()
+
     # -- sessão Gemini Live ----------------------------------------------------
     async def _start_session(self) -> None:
         if self._active:
@@ -343,11 +417,15 @@ class JarvisRuntime:
             get_active_brain=self.get_active_brain,
         )
         self.session = session
-        # A animacao de ligar comeca no start() logo abaixo; a saudacao so sai quando ela termina.
+        # A animacao de ligar comeca no start() logo abaixo; a saudacao so sai quando ela (e o som de apresentacao) termina.
+        duracao_som = _duracao_wav(config.APRESENTACAO_SOM_ARQUIVO) if getattr(self, "som_apresentacao", config.APRESENTACAO_SOM_PADRAO) else 0.0
+        # A musica toca decrescendo (APRESENTACAO_FADE_S); a saudacao sai no ponto normal, por cima dela recuando.
         session._saudacao_liberar_em = time.monotonic() + config.GREET_AFTER_ANIM_S
         try:
             # em segundo plano: conferir o servidor de voz leva ~2 s e atrasava a animacao
             threading.Thread(target=self.voz.ligar, daemon=True).start()
+            if duracao_som:
+                self._iniciar_som_apresentacao()
             await session.start()
         except Exception as exc:
             self._log(f"[JARVIS] falha ao iniciar a sessão de voz: {exc}")
@@ -360,6 +438,7 @@ class JarvisRuntime:
             self.ui.set_hint(f"Não foi possível abrir o áudio: {exc}")
 
     async def _stop_session(self, reason: str = "") -> None:
+        self._parar_som_apresentacao()
         self._active = False
         session, self.session = self.session, None
         if session is not None:

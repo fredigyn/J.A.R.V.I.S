@@ -18,7 +18,8 @@ VOZES = [("Charon","informativa, masculina"),("Puck","animada, masculina"),("Fen
  ("Laomedeia","animada, feminina"),("Achernar","macia, feminina"),("Gacrux","madura, feminina"),("Pulcherrima","direta, feminina"),
  ("Vindemiatrix","gentil, feminina"),("Sulafat","acolhedora, feminina")]
 PADRAO = {"tratamento": "senhor", "jeito": "", "frases": "", "google": "", "fish": "",
-          "servidor": "clonada", "voz_google": config.GEMINI_VOICE, "fish_voz": "", "fish_modelo": "s2.1-pro"}
+          "servidor": "clonada", "voz_google": config.GEMINI_VOICE, "fish_voz": "", "fish_modelo": "s2.1-pro",
+          "som_apresentacao": True}
 
 
 SECRETAS = ("google", "fish")
@@ -88,6 +89,8 @@ def aplicar(runtime):
     v = runtime.voz
     v.parar()
     v.motor, v.fish_chave, v.fish_voz, v.fish_modelo = d["servidor"], d["fish"], d["fish_voz"], d["fish_modelo"]
+    valor_som = d.get("som_apresentacao", True)
+    runtime.som_apresentacao = valor_som if isinstance(valor_som, bool) else str(valor_som).lower() not in ("false", "0", "nao", "não", "")
     v.pronta = v.motor == "fish" and bool(v.fish_chave and v.fish_voz)
 
 

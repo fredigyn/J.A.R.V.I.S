@@ -15,6 +15,21 @@ from typing import Callable
 BASE = "http://127.0.0.1:8130"
 RAIZES = [r"C:\JARVIS-HIBRIDO-VOZ-CLONADA", r"C:\OPEN-JARVIS-VOZ-CLONADA"]
 FIM_FRASE = re.compile(r"[.!?…]+[\"')\]]*\s+|\n+")
+_CHEFE = re.compile(r"\bchefe(s?)\b", re.IGNORECASE)
+
+
+def _para_fala(texto: str) -> str:
+    """Grafia fonetica so para o motor de voz: o XTTS lia 'chefe' como o frances 'quiche'."""
+    def troca(m):
+        base = "xefe" + (m.group(1) or "")
+        palavra = m.group(0)
+        if palavra.isupper():
+            return base.upper()
+        if palavra[:1].isupper():
+            return base.capitalize()
+        return base
+
+    return _CHEFE.sub(troca, texto)
 
 
 class VozClonada:
@@ -117,7 +132,7 @@ class VozClonada:
             self._fila.queue.clear()
 
     def _enfileirar(self, frase: str) -> None:
-        frase = re.sub(r"https?://\S+|[*_`#>~|]+", "", frase).strip()
+        frase = _para_fala(re.sub(r"https?://\S+|[*_`#>~|]+", "", frase)).strip()
         if any(c.isalnum() for c in frase):
             self._fila.put((self._geracao, frase))
 

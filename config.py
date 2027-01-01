@@ -63,7 +63,7 @@ GREET_AFTER_ANIM_S: float = 3.3
 
 # Instrução de sistema: personalidade + regra crítica de roteamento (voz -> OpenCode).
 SYSTEM_INSTRUCTION: str = """
-Você é o J.A.R.V.I.S., o assistente pessoal por voz do senhor Frederico. Trate-o por "senhor" (ou "Chefe", com naturalidade).
+Você é o J.A.R.V.I.S., o assistente pessoal por voz do senhor Frederico. Trate-o por "senhor" (ou "chefe", com naturalidade). Ao usar esse tratamento na fala, escreva-o como "xefe" para a sua voz pronunciar certo (nunca soe como o francês "quiche").
 Fale SEMPRE em português do Brasil, com tom calmo, elegante, levemente irônico e extremamente competente, como o JARVIS do Homem de Ferro.
 Nas conversas comuns, seja conciso e use frases curtas (1 a 3 frases). Ao ler o resultado de uma tarefa, leia o conteúdo completo. Sempre fale sem markdown, sem listas, sem emojis e sem símbolos que soem estranhos na fala.
 
@@ -119,6 +119,11 @@ CHATGPT_CDP_ENDPOINT: str = "http://127.0.0.1:9222"
 CHATGPT_CHROME_EXE: str = os.environ.get("JARVIS_CHROME_EXE", r"C:\Program Files\Google\Chrome\Application\chrome.exe")
 _APPDATA_JARVIS = Path(os.environ.get("APPDATA") or (Path.home() / "AppData" / "Roaming")) / "Jarvis-leve"
 CHATGPT_PROFILE_DIR: str = os.environ.get("JARVIS_CHATGPT_PROFILE", str(_APPDATA_JARVIS / "chrome-perfil"))
+# Som de apresentacao ao ligar a voz (WAV 24 kHz mono em %APPDATA%; sem o arquivo, nao toca).
+APRESENTACAO_SOM_ARQUIVO: Path = _APPDATA_JARVIS / "som-apresentacao.wav"
+APRESENTACAO_SOM_PADRAO: bool = True
+APRESENTACAO_VOL_25_APOS_S: float = 6.0   # volume cai para 25% apos este tempo de musica
+APRESENTACAO_VOL_10_APOS_S: float = 15.0  # e para 10% depois deste (ate o fim do trecho)
 
 # Diretório de trabalho onde as tarefas do OpenCode rodam (caminhos relativos partem daqui).
 OPENCODE_WORKDIR: str = os.environ.get("JARVIS_OPENCODE_WORKDIR", str(Path.home()))

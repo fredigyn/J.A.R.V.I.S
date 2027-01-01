@@ -15,6 +15,12 @@ from gemini_live import GeminiLiveSession
 RAIZ = Path(__file__).resolve().parent.parent
 
 
+class TestTratamentoChefe(unittest.TestCase):
+    def test_instrucao_usa_grafia_fonetica_na_fala(self):
+        self.assertIn('"xefe"', config.SYSTEM_INSTRUCTION)
+        self.assertIn("quiche", config.SYSTEM_INSTRUCTION)
+
+
 class TestSaudacaoAposAnimacao(unittest.TestCase):
     def test_duracao_config_bate_com_avatar(self):
         html = (RAIZ / "avatar.html").read_text(encoding="utf-8")

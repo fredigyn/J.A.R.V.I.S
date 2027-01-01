@@ -256,6 +256,21 @@ class Api:
             pass
         return True
 
+    def som_apresentacao(self, alternar=False):
+        import ajustes
+
+        d = ajustes.ler()
+        atual = d.get("som_apresentacao", True)
+        if isinstance(atual, str):
+            atual = atual.lower() not in ("false", "0", "nao", "não", "")
+        atual = bool(atual)
+        if alternar:
+            atual = not atual
+            d["som_apresentacao"] = atual
+            ajustes.gravar(d)
+            self._rt.som_apresentacao = atual
+        return atual
+
     def na_frente(self, valor):
         """Deixa o menu por cima das outras janelas enquanto está aberto."""
         self._frente = bool(valor)  # arrastar.manter_no_fundo respeita isto

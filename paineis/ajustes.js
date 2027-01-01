@@ -14,10 +14,18 @@
     alvo.textContent = 'Iniciar com o Windows: ' + (ligado ? 'SIM' : 'NÃO');
   };
   addEventListener('pywebviewready', async () => mostrarWin(await pywebview.api.iniciar_windows()), { once: true });
+
+  const botaoAp = menu.querySelector('[data-x="apresentacao"]');
+  const mostrarAp = ligado => {
+    const alvo = botaoAp.querySelector('.m-txt') || botaoAp;
+    alvo.textContent = 'Som de apresentação: ' + (ligado ? 'SIM' : 'NÃO');
+  };
+  addEventListener('pywebviewready', async () => mostrarAp(await pywebview.api.som_apresentacao()), { once: true });
   menu.addEventListener('click', async e => {
     const b = e.target.closest('[data-x]');
     if (!b) return;
     if (b.dataset.x === 'windows') mostrarWin(await pywebview.api.iniciar_windows(true));
+    else if (b.dataset.x === 'apresentacao') mostrarAp(await pywebview.api.som_apresentacao(true));
     else if (b.dataset.x === 'desmontar') { menu.hidden = true; await pywebview.api.desmontar_reator(); }
     else { menu.hidden = true; await pywebview.api.abrir_camadas(); }
   });

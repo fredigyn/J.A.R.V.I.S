@@ -3020,7 +3020,7 @@ html:not(.editor-mode) .reactor-wrapper{width:min(88vw,88vh)!important;height:mi
       }
 
       let speechSmooth = 0.25, outerNext = 0;
-      const OUTER_STEP = 1000 / 30;
+      const OUTER_STEP = 1000 / 60;
       function drawOuterRing(now) {
         requestAnimationFrame(drawOuterRing);
         if (now < outerNext - 1) return;
@@ -3337,12 +3337,18 @@ html:not(.editor-mode) .reactor-wrapper{width:min(88vw,88vh)!important;height:mi
 (() => {
   if (document.documentElement.classList.contains('editor-mode')) return;
   let proximo = 0, antes = performance.now(), ultCheck = 0;
-  const cachePausa = new WeakMap();
+  let cachePausa = new WeakMap();
   // Giro dos aneis independente das outras animacoes: cada anel guarda em que ponto da volta esta.
   // Quando um modo muda a velocidade, ele continua de onde parou e acelera/freia aos poucos.
   const GIRO = /^(rotCW|rotCCW|segCometSpin)$/;
-  const giros = new WeakMap(); // elemento -> { volta, vel, t }
+  const giros = new Map(); // elemento -> { volta, vel, t }
+  // Mudou o modo (classe no body): invalida o cache de pausa e zera o relogio dos giros
+  // para nao avancar/congelar animacao com estado velho (cortes na fala/escuta).
+  new MutationObserver(() => { cachePausa = new WeakMap(); ultCheck = 0; giros.forEach(g => { g.t = performance.now(); }); }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
   function girar(agora) {
+    // Separacao: durante a animacao de iniciar, quem manda sao os keyframes do boot;
+    // a rotacao natural das camadas fica congelada e retoma de onde parou ao terminar.
+    if (document.body.classList.contains("trans-iniciar")) return;
     for (const a of document.getAnimations()) {
       if (!a.effect || !GIRO.test(a.animationName)) continue;
       const dur = a.effect.getTiming().duration;
@@ -3361,7 +3367,7 @@ html:not(.editor-mode) .reactor-wrapper{width:min(88vw,88vh)!important;height:mi
     requestAnimationFrame(quadro);
     const corpo = document.body;
     const repouso = !!(corpo && corpo.classList.contains('mode-repouso') && !corpo.classList.contains('is-transitioning'));
-    const fps = repouso ? (window.__jarvisFpsRepouso || 24) : (window.__jarvisFpsAtivo || 30);
+    const fps = repouso ? (window.__jarvisFpsRepouso || 24) : (window.__jarvisFpsAtivo || 60);
     const passo = 1000 / fps;
     if (agora < proximo - 1) return;
     proximo = Math.max(proximo + passo, agora);
@@ -3439,7 +3445,7 @@ html:not(.editor-mode) .reactor-wrapper{width:min(88vw,88vh)!important;height:mi
         let ultimo = performance.now() / 1000;
 
         let rafId = 0, synthNext = 0;
-        const SYNTH_STEP = 1000 / 30;
+        const SYNTH_STEP = 1000 / 60;
         function loop(ms) {
           rafId = 0;
           const agora = (ms || performance.now()) / 1000;

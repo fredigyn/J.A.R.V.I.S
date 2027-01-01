@@ -53,6 +53,12 @@ class TestVozClonadaFila(unittest.TestCase):
         texto = " ".join(v._fila.get_nowait()[1].split())
         self.assertEqual(texto, "com negrito fim")
 
+    def test_chefe_vira_xefe_so_na_fala(self):
+        v = _voz_sem_threads()
+        v.alimentar("Chefe, o senhor pediu e o chefe confirmou.")
+        v.fim_do_turno()
+        self.assertEqual(v._fila.get_nowait()[1], "Xefe, o senhor pediu e o xefe confirmou.")
+
     def test_parar_descarta_fila(self):
         v = _voz_sem_threads()
         v.alimentar("Um. Dois. ")
