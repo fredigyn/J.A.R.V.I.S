@@ -12,7 +12,7 @@
 
 - Windows desktop voice assistant written in Python with a transparent floating avatar window (PyWebView).
 - Voice/brain for conversation: Gemini Live (`gemini-4-live`), audio in/out, tool calling.
-- Task execution brains selectable in the panel: OpenCode CLI (default model `opencode/deepseek-v4.1-flash-free`), ChatGPT and Claude via a dedicated real Chrome profile + CDP bridges.
+- Task execution brains selectable in the panel: OpenCode CLI (uses the model currently selected in OpenCode; set `JARVIS_OPENCODE_MODEL` only to pin a specific model), ChatGPT and Claude via a dedicated real Chrome profile + CDP bridges.
 - The user speaks in Portuguese; the assistant confirms briefly by voice and forwards tasks, then narrates the result.
 
 ## Requirements

@@ -725,14 +725,14 @@ def main() -> int:
         return 1
     if not config.GEMINI_API_KEY:
         _log("[JARVIS] aviso: GEMINI_API_KEY não configurada (crie um .env com GEMINI_API_KEY=...)")
-        _log(f"[JARVIS] executor OpenCode: cli={config.OPENCODE_CLI!r} modelo={config.OPENCODE_MODEL!r} cwd={config.OPENCODE_WORKDIR!r}")
+        _log(f"[JARVIS] executor OpenCode: cli={config.OPENCODE_CLI!r} modelo={(config.OPENCODE_MODEL or 'selecionado no OpenCode')!r} cwd={config.OPENCODE_WORKDIR!r}")
     else:
         _log(
             f"[JARVIS] configuração: modelo={config.GEMINI_MODEL} | voz={config.GEMINI_VOICE} | "
             f"idioma={config.GEMINI_LANGUAGE} | avatar={config.AVATAR_HTML.name}"
         )
         _log(
-            f"[JARVIS] executor: cli={config.OPENCODE_CLI!r} | modelo={config.OPENCODE_MODEL!r} | "
+            f"[JARVIS] executor: cli={config.OPENCODE_CLI!r} | modelo={(config.OPENCODE_MODEL or 'selecionado no OpenCode')!r} | "
             f"cwd={config.OPENCODE_WORKDIR!r} | timeout={config.OPENCODE_TIMEOUT_S}s"
         )
 

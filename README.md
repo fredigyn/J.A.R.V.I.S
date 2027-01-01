@@ -37,7 +37,7 @@ O Jarvis-leve roda no **Windows 10/11 (64 bits)**. Instale primeiro, nesta ordem
    ```
    - Confira: `opencode --version`.
    - É quem executa as tarefas pedidas por voz. Sem ele o Jarvis abre, mas o cérebro OpenCode não roda tarefas.
-   - Abra o OpenCode Desktop e deixe um modelo configurado (o padrão do Jarvis é `opencode/deepseek-v4.1-flash-free`; pode trocar em `JARVIS_OPENCODE_MODEL` no `.env`).
+   - Abra o OpenCode Desktop e selecione o modelo que quiser usar (grátis ou pago): as tarefas do Jarvis pelo OpenCode usam esse mesmo modelo selecionado. Só para fixar um modelo específico nas tarefas do Jarvis, defina `JARVIS_OPENCODE_MODEL` no `.env`.
 
 Sem Python 3.11, Node.js e OpenCode (Desktop + CLI) o app não funciona por completo.
 Para usar também o cérebro ChatGPT é preciso ter o Google Chrome instalado (opcional).

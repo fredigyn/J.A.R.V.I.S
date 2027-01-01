@@ -104,11 +104,12 @@ AVATAR_CAPTIONS: bool = False     # legendas flutuantes desativadas (substituíd
 DEVTOOLS: bool = False            # True = abre o inspetor do WebView2 (debug)
 
 # ---------------------------------------------------------------------------
-# OpenCode (cérebro executor - DeepSeek)
+# OpenCode (cérebro executor)
 # ---------------------------------------------------------------------------
 OPENCODE_CLI: str = os.environ.get("OPENCODE_CLI", "opencode")
-# Modelo usado pelo executor. Deixe "" para usar o modelo padrão configurado no OpenCode.
-OPENCODE_MODEL: str = os.environ.get("JARVIS_OPENCODE_MODEL", "opencode/deepseek-v4.1-flash-free")
+# Modelo usado pelo executor nas tarefas do Jarvis. Vazio (padrão) = usa o modelo selecionado no OpenCode;
+# defina JARVIS_OPENCODE_MODEL no .env só se quiser fixar um modelo específico.
+OPENCODE_MODEL: str = os.environ.get("JARVIS_OPENCODE_MODEL", "")
 # ChatGPT via Chrome real/CDP (perfil separado do Chrome pessoal).
 CHATGPT_CDP_ENDPOINT: str = "http://127.0.0.1:9222"
 CHATGPT_CHROME_EXE: str = os.environ.get("JARVIS_CHROME_EXE", r"C:\Program Files\Google\Chrome\Application\chrome.exe")
