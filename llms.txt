@@ -1,0 +1,50 @@
+# J.A.R.V.I.S.
+
+> Free and open-source AI voice assistant for Windows (interface in Portuguese / PT-BR). You talk to Jarvis by voice; it answers with Gemini Live and runs tasks on your PC through external "brains": OpenCode (DeepSeek), ChatGPT and Claude.
+
+## Links
+
+- Repository: https://github.com/fredigyn/J.A.R.V.I.S
+- Clone: `git clone https://github.com/fredigyn/J.A.R.V.I.S.git`
+- Demo video (YouTube): https://www.youtube.com/watch?v=sjdz6Nztrhg
+
+## What it is
+
+- Windows desktop voice assistant written in Python with a transparent floating avatar window (PyWebView).
+- Voice/brain for conversation: Gemini Live (`gemini-4-live`), audio in/out, tool calling.
+- Task execution brains selectable in the panel: OpenCode CLI (default model `opencode/deepseek-v4.1-flash-free`), ChatGPT and Claude via a dedicated real Chrome profile + CDP bridges.
+- The user speaks in Portuguese; the assistant confirms briefly by voice and forwards tasks, then narrates the result.
+
+## Requirements
+
+- Windows 10/11 (64-bit)
+- Python 3.11 (64-bit)
+- Node.js LTS (for the OpenCode CLI and MCP servers via npx)
+- OpenCode Desktop and OpenCode CLI (`npm install -g @opencode/cli`)
+- Google Chrome (optional, only for the ChatGPT brain)
+- A Gemini API key in `.env` as `GEMINI_API_KEY=...` (or in the Windows environment)
+
+## Run / install
+
+1. Clone or download the repository.
+2. Copy `.env.example` to `.env` and set `GEMINI_API_KEY`.
+3. Double-click `iniciar_jarvis.bat`: it creates `.venv` with Python 3.11, installs `requirements.txt`, starts `main.py`, and creates a desktop shortcut (J.A.R.V.I.S).
+4. Double-click the reactor/avatar to start or stop the voice session; drag to move; right-click for the menu.
+
+## Main files
+
+- `main.py` — app entry point, PyWebView window, JS/Python bridge
+- `gemini_live.py` — Gemini Live voice session and tool calls
+- `opencode_bridge.py` — runs tasks with the OpenCode CLI
+- `chatgpt_cdp_bridge.py`, `claude_cdp_bridge.py` — ChatGPT/Claude via real Chrome (CDP)
+- `janela_cerebro.py` — opens/resizes the brain panels
+- `config.py` — central configuration (models, voice, window, paths)
+- `avatar.html`, `paineis/` — avatar UI and panels
+
+## Privacy note
+
+Personal browser profiles (`chrome-perfil*/`), `.env`, logs and local credentials are intentionally excluded from this repository by `.gitignore` and are never published.
+
+## License
+
+MIT — see `LICENSE`.

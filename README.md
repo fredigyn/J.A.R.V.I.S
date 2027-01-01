@@ -4,6 +4,12 @@ Assistente pessoal por voz para Windows com avatar flutuante transparente (deriv
 cérebro de voz **Gemini Live 4** (`gemini-4-live`) e mãos **OpenCode** (executor de tarefas no computador).
 Integra também com **ChatGPT + Claude** pelo painel de cérebros.
 
+[![Python 3.11](https://img.shields.io/badge/Python-3.11-blue)](https://www.python.org/)
+[![Windows 10/11](https://img.shields.io/badge/Windows-10%2F11-0078D6)](https://www.microsoft.com/windows)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
+
+**Free and open-source AI voice assistant for Windows.** Talk to Jarvis by voice: it answers with Gemini Live and runs tasks on your PC with OpenCode (DeepSeek), ChatGPT and Claude. Repository: https://github.com/fredigyn/J.A.R.V.I.S — demo video below.
+
 ## Vídeo de demonstração
 
 [![Jarvis 100% free e executa qualquer tarefa no PC — clique para assistir no YouTube](assets/video-capa.jpg)](https://www.youtube.com/watch?v=sjdz6Nztrhg)
@@ -38,7 +44,7 @@ Para usar também o cérebro ChatGPT é preciso ter o Google Chrome instalado (o
 
 ## Como instalar
 
-1. Baixe o projeto (botão **Code → Download ZIP**) e extraia para uma pasta, por exemplo `C:\Jarvis-leve`.
+1. Baixe o projeto pelo botão **Code → Download ZIP** ou clone com `git clone https://github.com/fredigyn/J.A.R.V.I.S.git`, e extraia/abra a pasta, por exemplo `C:\J.A.R.V.I.S`.
 2. Copie `.env.example` para `.env` e coloque sua chave do Gemini:
    ```
    GEMINI_API_KEY=sua_chave_aqui
@@ -112,3 +118,7 @@ Para usar também o cérebro ChatGPT é preciso ter o Google Chrome instalado (o
 - **OpenCode**: resolve o `.exe` real por trás do shim `opencode.cmd` (evita problemas de aspas do `cmd.exe`),
   usa `--format json`, `--model`, `--auto`, `CREATE_NO_WINDOW`, timeout com `taskkill /F /T`, e serializa tarefas
   com `asyncio.Lock`.
+
+## Licença
+
+MIT — veja o arquivo [LICENSE](LICENSE).
